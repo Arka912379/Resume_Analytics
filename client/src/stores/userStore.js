@@ -8,8 +8,11 @@ const useUserStore = create(async (set) => ({
     isLoding: false,
     error: null,
     loginProcess: null,
-    sendOtpProcess:null,
-    refId:null,
+    sendOtpProcess: null,
+    refId: null,
+    checkOtp: null,
+    forgetUserData: null,
+    forgetPasswordProcess: null,
     fecthuser: async () => {
         try {
             set({ isLoading: true, error: null });
@@ -67,14 +70,14 @@ const useUserStore = create(async (set) => ({
     },
     sendOtp: async (email) => {
         try {
-            set({isLoading: true, error: null})
-            const response= await api.post("/api/v1/auth/send-email",{email});
-            if(response.status===200){
-                set({sendOtpProcess:true,refId:response.data.referenceCode})
-            }else{
-                set({sendOtpProcess:false})
+            set({ isLoading: true, error: null })
+            const response = await api.post("/api/v1/auth/send-email", { email });
+            if (response.status === 200) {
+                set({ sendOtpProcess: true, refId: response.data.referenceCode })
+            } else {
+                set({ sendOtpProcess: false })
             }
-        
+
         } catch (error) {
             set({ sendOtpProcess: false })
             throw error
@@ -83,22 +86,47 @@ const useUserStore = create(async (set) => ({
             set({ isLoding: false })
         }
     },
-    checkOTP: async(otp)=>{
+    checkOTP: async (otp) => {
         try {
-            set({isLoading: true, error: null})
-            const response = await api.post("/api/v1/auth/check-otp",{referenceCode:refId,otp})
-            
-
-            
+            set({ isLoading: true, error: null })
+            const response = await api.post("/api/v1/auth/check-otp", { referenceCode: refId, otp })
+            if (response.status === 200) {
+                set({ checkOTP: true })
+            } else {
+                set({ checkOTP: false })
+            }
         } catch (error) {
-            
-            
-        }finally {
+            set({ checkOTP: false })
+            throw error
+
+        } finally {
             set({ isLoding: false })
         }
-    }
-
-
+    },
+    findUserDataForForgetPassword: async (email) => {
+        try {
+            set({ isLoading: true, error: null, forgetUserData: null });
+            const response = await api.post("/api/v1/auth/find-data-forget", { email });
+            set({ forgetUserData: response.data.data });
+        } catch (error) {
+            set({ forgetUserData: null, error: error.message });
+            throw error;
+        } finally {
+            set({ isLoading: false });
+        }
+    },
+    forgetPassword: async (email, newPassword) => {
+        try {
+            set({ isLoading: true, error: null, forgetPasswordProcess: null });
+            const response = await api.post("/api/v1/auth/forget-passowrd", { email, newPassword });
+            set({ forgetPasswordProcess: response.status === 200 });
+        } catch (error) {
+            set({ forgetPasswordProcess: false, error: error.message });
+            throw error;
+        } finally {
+            set({ isLoading: false });
+        }
+    },
 
 
 }))
