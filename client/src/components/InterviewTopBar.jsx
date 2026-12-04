@@ -1,5 +1,6 @@
+import { Link } from 'react-router-dom'
 import { Timer, UserRound } from 'lucide-react'
-import { useAuth } from '../contexts/AuthContext.jsx'
+import useUserStore from '../stores/userStore.js'
 
 // Top bar of the interview session (ready / live / results screens).
 // Props: status ('guidelines' | 'ready' | 'live' | 'ended'), durationLabel ('00:18:42'),
@@ -30,9 +31,8 @@ export default function InterviewTopBar({
   showStatus = true,
   showDuration = true,
 }) {
-  const auth = useAuth()
-  const user = auth?.user
-  const profileName = user?.displayName || 'Nilayesh Adhikari'
+  const user = useUserStore((state) => state.userAllData)
+  const profileName = user?.fullName || 'Candidate'
   const state = STATUS[status] || STATUS.ready
 
   return (
@@ -85,10 +85,10 @@ export default function InterviewTopBar({
         )}
 
         {/* user */}
-        <div className="flex items-center gap-2.5">
+        <Link to="/profile" aria-label="Open your profile" className="flex items-center gap-2.5">
           <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-[#111] bg-[#b290ff] sm:h-12 sm:w-12">
-            {user?.photoURL ? (
-              <img src={user.photoURL} alt={`${profileName} avatar`} className="h-full w-full object-cover" />
+            {user?.imageUrl ? (
+              <img src={user.imageUrl} alt={`${profileName} avatar`} className="h-full w-full object-cover" />
             ) : (
               <UserRound aria-hidden="true" className="h-6 w-6" />
             )}
@@ -97,7 +97,7 @@ export default function InterviewTopBar({
           <svg viewBox="0 0 12 8" aria-hidden="true" className="hidden h-2 w-3 sm:block">
             <path d="M0 0h12L6 8z" fill="#111" />
           </svg>
-        </div>
+        </Link>
       </div>
     </header>
   )

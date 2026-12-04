@@ -1,108 +1,139 @@
 import { create } from "zustand";
-import api from "../api/api";
-import axios from "axios";
-const useUserStore = create(async (set) => ({
+import { signOut } from "firebase/auth";
+import api from "../api/api.js";
+import { auth } from "../lib/firebase.js";
+import { getActivityHistory, getDashboardMetrics } from "../services/dashboardApi.js";
+
+// Requests live for the account session, so two navigations can await the same read.
+let session = new AbortController();
+const pending = new Map();
+export const sessionChanges = typeof window !== "undefined" && "BroadcastChannel" in window
+    ? new BroadcastChannel("resume-analytic-session")
+    : null;
+
+function loadOnce(key, read) {
+    const cached = useUserStore.getState()[key];
+    if (cached !== null) return Promise.resolve(cached);
+    if (pending.has(key)) return pending.get(key);
+
+    const { signal } = session;
+    const request = read(signal).then((changes) => {
+        signal.throwIfAborted();
+        useUserStore.setState(changes);
+        return changes[key];
+    }).catch((error) => {
+        signal.throwIfAborted();
+        throw error;
+    }).finally(() => {
+        if (!signal.aborted) pending.delete(key);
+    });
+    pending.set(key, request);
+    return request;
+}
+
+const useUserStore = create((set, get) => ({
     userAllData: null,
+    dashboardMetrics: null,
+    activityHistory: null,
     strikeDay: 0,
     isAuthenticated: false,
-    isLoding: false,
+    isLoading: false,
     error: null,
-    loginProcess: null,
-    sendOtpProcess: null,
     refId: null,
-    checkOtp: null,
+    registrationToken: null,
     forgetUserData: null,
     forgetPasswordProcess: null,
-    fecthuser: async () => {
-        try {
-            set({ isLoading: true, error: null });
-            const response = await api.get("/api/v1/auth/getuser");
 
-            if (response.status === 200) {
-                set({ userAllData: response.data.userData, isAuthenticated: true, strikeDay: response.data.strikeday })
-            } else {
-                set({ userAllData: null, isAuthenticated: false, strikeDay: 0 })
-            }
-        } catch (error) {
-            set({ userAllData: null, isAuthenticated: false, strikeDay: 0 })
-            throw error;
-        } finally {
-            set({ isLoding: false })
-        }
-
+    clearSession: () => {
+        session.abort();
+        session = new AbortController();
+        pending.clear();
+        set({
+            userAllData: null, dashboardMetrics: null, activityHistory: null,
+            isAuthenticated: false, strikeDay: 0, refId: null, registrationToken: null,
+            forgetUserData: null, forgetPasswordProcess: null, error: null,
+        });
     },
-    register: async () => {
-        try {
-            set({ isLoading: true, error: null });
-            const response = await api.post("/api/v1/auth/register");
 
-            if (response.status === 200) {
-                set({ userAllData: response.data.userData, isAuthenticated: true, strikeDay: response.data.strikeday })
-            } else {
-                set({ userAllData: null, isAuthenticated: false, strikeDay: 0 })
-            }
-        } catch (error) {
-            set({ userAllData: null, isAuthenticated: false, strikeDay: 0 })
-            throw error;
-        } finally {
-            set({ isLoding: false })
-        }
-
+    sessionChanged: () => {
+        get().clearSession();
+        sessionChanges?.postMessage("changed");
     },
+
+    updateProfile: async (profile, photo, removePhoto) => {
+        const form = new FormData();
+        for (const field of ["fullName", "mobile", "dob", "gender", "bio"]) form.set(field, profile[field]);
+        if (photo) form.set("profilePhoto", photo);
+        if (removePhoto) form.set("removePhoto", "true");
+        const { data } = await api.patchForm("/api/v1/auth/profile", form);
+        if (get().userAllData?._id === data.data._id) set({ userAllData: data.data });
+    },
+
+    logout: async () => {
+        await api.post("/api/v1/auth/logout", {}, { skipFirebaseAuth: true, timeout: 15000 });
+        await signOut(auth);
+        get().sessionChanged();
+    },
+
+    fetchUser: () => loadOnce("userAllData", async (signal) => {
+        await auth.authStateReady();
+        signal.throwIfAborted();
+        const { data } = await api.get("/api/v1/auth/getuser", { signal, timeout: 15000 });
+        const { userData, strikeday } = data.data;
+        if (!userData?._id) throw new Error("Unable to load your profile.");
+        return { userAllData: userData, strikeDay: strikeday, isAuthenticated: true };
+    }),
+
+    fetchDashboardMetrics: () => loadOnce("dashboardMetrics", async (signal) => ({
+        dashboardMetrics: await getDashboardMetrics(signal),
+    })),
+
+    fetchActivityHistory: () => loadOnce("activityHistory", async (signal) => ({
+        activityHistory: await getActivityHistory(signal),
+    })),
+
     login: async (email, password) => {
-        try {
-            set({ isLoading: true, error: null });
-            const response = await api.post("/api/v1/auth/login", { email, password })
-            if (response.status === 200) {
-                set({ loginProcess: true })
-            } else {
-                set({ loginProcess: false })
-            }
-
-        } catch (error) {
-            set({ loginProcess: false })
-            throw error
-        }
-        finally {
-            set({ isLoding: false })
-        }
-
+        await api.post("/api/v1/auth/login", { email, password }, { skipFirebaseAuth: true });
+        // A restored Firebase identity takes precedence over a password session on the API.
+        await signOut(auth);
+        get().sessionChanged();
     },
+
+    checkEmailAvailability: async (email) => {
+        const { data } = await api.post("/api/v1/auth/check-email", { email }, { timeout: 15000 });
+        if (typeof data.data !== "boolean") throw new Error("Could not check your email. Please try again.");
+        return data.data;
+    },
+
     sendOtp: async (email) => {
-        try {
-            set({ isLoading: true, error: null })
-            const response = await api.post("/api/v1/auth/send-email", { email });
-            if (response.status === 200) {
-                set({ sendOtpProcess: true, refId: response.data.referenceCode })
-            } else {
-                set({ sendOtpProcess: false })
-            }
-
-        } catch (error) {
-            set({ sendOtpProcess: false })
-            throw error
-        }
-        finally {
-            set({ isLoding: false })
-        }
+        set({ refId: null, registrationToken: null });
+        const { data } = await api.post("/api/v1/auth/send-email", { email }, { skipFirebaseAuth: true });
+        set({ refId: data.data.referenceCode });
     },
+
     checkOTP: async (otp) => {
-        try {
-            set({ isLoading: true, error: null })
-            const response = await api.post("/api/v1/auth/check-otp", { referenceCode: refId, otp })
-            if (response.status === 200) {
-                set({ checkOTP: true })
-            } else {
-                set({ checkOTP: false })
-            }
-        } catch (error) {
-            set({ checkOTP: false })
-            throw error
-
-        } finally {
-            set({ isLoding: false })
-        }
+        const { data } = await api.post("/api/v1/auth/check-otp", { referenceCode: get().refId, otp }, { skipFirebaseAuth: true });
+        if (!data.data?.registrationToken) throw new Error("Email verification failed.");
+        set({ registrationToken: data.data.registrationToken });
+        return true;
     },
+
+    register: async ({ fullName, email, password, profilePhoto, viaGoogle }) => {
+        const form = new FormData();
+        form.set("fullName", fullName.trim());
+        form.set("email", email);
+        form.set("password", password);
+        if (profilePhoto) form.set("profilePhoto", profilePhoto);
+        if (!viaGoogle) {
+            const token = get().registrationToken;
+            if (!token) throw new Error("Verify your email before registering.");
+            form.set("registrationToken", token);
+        }
+        await api.postForm("/api/v1/auth/register", form, { skipFirebaseAuth: !viaGoogle });
+        if (!viaGoogle) await signOut(auth);
+        get().sessionChanged();
+    },
+
     findUserDataForForgetPassword: async (email) => {
         try {
             set({ isLoading: true, error: null, forgetUserData: null });
@@ -127,8 +158,6 @@ const useUserStore = create(async (set) => ({
             set({ isLoading: false });
         }
     },
-
-
 }))
 
 export default useUserStore;

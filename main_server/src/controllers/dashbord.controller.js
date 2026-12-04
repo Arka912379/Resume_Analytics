@@ -186,14 +186,11 @@ const getUserResumeATSScore = asyncHandler(async (req, res) => {
     }
 
     const resume = await Resume.findOne({ userId: userId }).lean();
-    if (!resume) {
-        throw new ApiError(404, 'Resume not found');
-    }
 
     return res.status(200).json(
         new ApiResponse(
             200,
-            { atsScore: resume.atsScore },
+            { atsScore: resume?.atsScore ?? null },
             'User resume ATS score fetched successfully'
         )
     );

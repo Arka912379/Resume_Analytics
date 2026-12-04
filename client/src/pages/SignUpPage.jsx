@@ -1,6 +1,6 @@
 import { ArrowRight, Lock, Mail, User } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import Alert from '../components/Alert.jsx'
 import BrandLogo from '../components/BrandLogo.jsx'
 import BrutalistButton from '../components/BrutalistButton.jsx'
@@ -11,7 +11,8 @@ import InputField from '../components/InputField.jsx'
 import OtpInput from '../components/OtpInput.jsx'
 import PasswordField from '../components/PasswordField.jsx'
 import ProfilePhotoUploader from '../components/ProfilePhotoUploader.jsx'
-import { BrutalistBlocksLoader, BrutalistSpinner } from '../components/Loder.jsx'
+import { useAuth } from '../contexts/AuthContext.jsx'
+import useUserStore from '../stores/userStore.js'
 
 
 const pageClassName =
@@ -76,9 +77,6 @@ const changeEmailLinkClassName =
 
 const legalLinkClassName =
   'font-black text-[#111] underline decoration-current underline-offset-[3px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black/20'
-
-const profileStatusClassName =
-  'mt-2 min-h-[1.5em] text-center text-[0.78rem] font-bold text-[#127a3d] max-[560px]:text-[0.72rem]'
 
 const profileLegalTextClassName =
   'mt-2.5 text-[0.68rem] leading-[1.42] text-[#111] max-[560px]:text-[0.64rem]'
@@ -205,7 +203,14 @@ export default function SignUpPage() {
     password: '',
     confirmPassword: '',
   })
-  const [sendloder, setSendloder] = useState(false)
+  const navigate = useNavigate()
+  const { googleSignIn } = useAuth()
+  const checkEmailAvailability = useUserStore((state) => state.checkEmailAvailability)
+  const sendOtp = useUserStore((state) => state.sendOtp)
+  const checkOTP = useUserStore((state) => state.checkOTP)
+  const register = useUserStore((state) => state.register)
+  const [busy, setBusy] = useState(false)
+  const [viaGoogle, setViaGoogle] = useState(false)
   const [touched, setTouched] = useState({
     email: false,
     fullName: false,
@@ -217,10 +222,8 @@ export default function SignUpPage() {
   const [step, setStep] = useState('email')
   const [otp, setOtp] = useState(['', '', '', '', '', ''])
   const [otpMessage, setOtpMessage] = useState('')
-  const [otpMessageTone, setOtpMessageTone] = useState('default')
   const [profilePhoto, setProfilePhoto] = useState(null)
   const [profilePhotoPreview, setProfilePhotoPreview] = useState('')
-  const [profileStatusMessage, setProfileStatusMessage] = useState('')
   const [alert, setAlert] = useState({ message: '', type: 'info' })
   const isProfileStep = step === 'profile'
 
@@ -246,15 +249,6 @@ export default function SignUpPage() {
       [name]: nextValue,
     }))
 
-    if (name === 'email' && step === 'otp') {
-      setOtp(['', '', '', '', '', ''])
-      setOtpMessage('')
-      setOtpMessageTone('default')
-    }
-
-    if (step === 'profile') {
-      setProfileStatusMessage('')
-    }
   }
 
   const handleBlur = (event) => {
@@ -266,110 +260,75 @@ export default function SignUpPage() {
     }))
   }
 
-  const handleSendOtp = async () => {
-    setSendloder(true)
-    setAttemptedSubmit(true)
+  const runAction = async (action) => {
+    if (busy) return
+    setBusy(true)
     setAlert({ message: '', type: 'info' })
-
-    if (validate({ email: value.email }).email) {
-      setSendloder(false)
-      return
-    }
-
     try {
-      const url = `${import.meta.env.VITE_BACKEND_URL}/api/v1/auth/send-email`
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: value.email }),
-      })
-      const data = await res.json()
-
-      if (!res.ok) {
-        setAlert({ message: data.message || 'Unable to send the OTP. Please try again.', type: 'error' })
-        return
-      }
-
-      setAlert({ message: data.message || 'OTP sent to your email.', type: 'success' })
-      setStep('otp')
-      setOtp(['', '', '', '', '', ''])
-      setOtpMessage('')
-      setOtpMessageTone('default')
-    } catch {
-      setAlert({ message: 'Unable to reach the server. Please try again.', type: 'error' })
+      await action()
+    } catch (error) {
+      setAlert({ message: error.response?.data?.message || error.message || 'Please try again.', type: 'error' })
     } finally {
-      setSendloder(false)
+      setBusy(false)
     }
   }
 
-  const handleVerifyOtp = () => {
-    const complete = otp.every((digit) => /^\d$/.test(digit))
-
-    if (!complete) {
-      setOtpMessage('Please enter all 6 digits before continuing.')
-      setOtpMessageTone('error')
+  const handleGoogle = () => runAction(async () => {
+    const { user } = await googleSignIn()
+    if (!user.email) throw new Error('Choose a Google account with an email address.')
+    const available = await checkEmailAvailability(user.email)
+    if (!available) {
+      await navigate('/', { replace: true })
       return
     }
-
+    setValue((current) => ({ ...current, email: user.email, fullName: user.displayName || current.fullName }))
+    setViaGoogle(true)
     setStep('profile')
-    setOtp(['', '', '', '', '', ''])
-    setOtpMessage('')
-    setOtpMessageTone('default')
-  }
+  })
 
   const handleChangeEmail = () => {
     setStep('email')
-    setOtp(['', '', '', '', '', ''])
+    setViaGoogle(false)
+    setOtp(Array(6).fill(''))
     setOtpMessage('')
-    setOtpMessageTone('default')
+    setAlert({ message: '', type: 'info' })
   }
 
   const handleProfilePhotoChange = ({ file, previewUrl }) => {
     setProfilePhoto(file)
     setProfilePhotoPreview(previewUrl)
-    setProfileStatusMessage('')
-  }
-
-  const handleCompleteSignup = () => {
-    setAttemptedProfileSubmit(true)
-
-    if (Object.keys(validateProfile(value)).length > 0) {
-      setProfileStatusMessage('')
-      return
-    }
-
-    setProfileStatusMessage('Account details validated. Connect this to the registration API next.')
   }
 
   const handleSubmit = (event) => {
     event.preventDefault()
-
     if (step === 'email') {
-      handleSendOtp()
-      return
+      setAttemptedSubmit(true)
+      if (errors.email) return
+      runAction(async () => {
+        const email = value.email.trim().toLowerCase()
+        await sendOtp(email)
+        setValue((current) => ({ ...current, email }))
+        setStep('otp')
+      })
+    } else if (step === 'otp') {
+      if (otp.join('').length !== 6) {
+        setOtpMessage('Enter all six digits before continuing.')
+        return
+      }
+      runAction(async () => {
+        if (await checkOTP(otp.join(''))) setStep('profile')
+      })
+    } else {
+      setAttemptedProfileSubmit(true)
+      if (Object.keys(profileErrors).length) return
+      runAction(async () => {
+        await register({ ...value, profilePhoto, viaGoogle })
+        await navigate('/', { replace: true })
+      })
     }
-
-    if (step === 'otp') {
-      handleVerifyOtp()
-      return
-    }
-
-    handleCompleteSignup()
   }
 
-  const buttonLabel = step === 'otp' ? 'SUBMIT OTP' : 'Send OTP'
-
-  const handleOtpChange = (nextOtp) => {
-    setOtp(nextOtp)
-    setOtpMessage('')
-    setOtpMessageTone('default')
-  }
-
-  const handleOtpComplete = (completedOtp) => {
-    setOtp(completedOtp.split(''))
-    setOtpMessage('')
-    setOtpMessageTone('default')
-  }
+  const buttonLabel = { email: 'Send OTP', otp: 'Verify OTP', profile: 'Create account' }[step]
 
   return (
     <div className={isProfileStep ? profilePageClassName : pageClassName}>
@@ -456,6 +415,8 @@ export default function SignUpPage() {
               {!isProfileStep ? (
                 <>
                   <GoogleButton
+                    onClick={handleGoogle}
+                    disabled={busy}
                     text="Sign up with Google"
                     density="compact"
                     className="min-h-[48px] max-[560px]:min-h-[44px]"
@@ -470,7 +431,7 @@ export default function SignUpPage() {
               ) : null}
 
               <form className="relative z-10 flex flex-1 flex-col" onSubmit={handleSubmit} noValidate>
-                <div className={isProfileStep ? 'flex flex-1 flex-col' : 'flex flex-col gap-[14px] max-[560px]:gap-3'}>
+                <fieldset disabled={busy} className={isProfileStep ? 'flex flex-1 flex-col' : 'flex flex-col gap-[14px] max-[560px]:gap-3'}>
                   {step === 'otp' ? (
                     <div className="mb-[8px] max-[560px]:mb-2">
                       <div className={changeEmailRowClassName}>
@@ -498,12 +459,10 @@ export default function SignUpPage() {
                         autoComplete="email"
                         placeholder="Enter your email"
                         value={value.email}
-                        onChange={handleChange}
-                        onBlur={handleBlur}
+                        readOnly
                         icon={Mail}
-                      error={showEmailError ? errors.email : ''}
-                      density="compact"
-                      labelClassName="sr-only"
+                        density="compact"
+                        labelClassName="sr-only"
                         className="min-h-[52px] max-[560px]:min-h-[46px]"
                       />
                     </div>
@@ -520,10 +479,10 @@ export default function SignUpPage() {
                       onChange={handleChange}
                       onBlur={handleBlur}
                       icon={Mail}
-                    error={showEmailError ? errors.email : ''}
-                    density="compact"
-                    className="min-h-[52px] max-[560px]:min-h-[46px]"
-                  />
+                      error={showEmailError ? errors.email : ''}
+                      density="compact"
+                      className="min-h-[52px] max-[560px]:min-h-[46px]"
+                    />
                   ) : (
                     <>
                       <ProfilePhotoUploader
@@ -595,26 +554,16 @@ export default function SignUpPage() {
                   )}
 
                   {step === 'otp' ? (
-                    <>
-                      <OtpInput
-                        value={otp}
-                        onChange={handleOtpChange}
-                        onComplete={handleOtpComplete}
-                        helperText="Enter the 6-digit code sent to your email"
-                        error={otpMessageTone === 'error' ? otpMessage : ''}
-                        className="mb-1"
-                      />
-
-                      {otpMessage && otpMessageTone === 'success' ? (
-                        <p
-                          className="text-[0.74rem] font-bold text-[#127a3d] max-[560px]:text-[0.7rem]"
-                          role="status"
-                          aria-live="polite"
-                        >
-                          {otpMessage}
-                        </p>
-                      ) : null}
-                    </>
+                    <OtpInput
+                      value={otp}
+                      onChange={(digits) => {
+                        setOtp(digits)
+                        setOtpMessage('')
+                      }}
+                      helperText="Enter the 6-digit code sent to your email"
+                      error={otpMessage}
+                      className="mb-1"
+                    />
                   ) : null}
 
                   <BrutalistButton
@@ -628,9 +577,9 @@ export default function SignUpPage() {
                         : 'mb-0 min-h-[52px] max-[560px]:min-h-[48px]'
                     }
                   >
-                    <span className="font-black">{buttonLabel}</span>
+                    <span className="font-black">{busy ? 'Please wait...' : buttonLabel}</span>
                   </BrutalistButton>
-                </div>
+                </fieldset>
 
                 {isProfileStep ? (
                   <>
@@ -646,9 +595,9 @@ export default function SignUpPage() {
                       .
                     </p>
 
-                    <p className={profileStatusClassName} role="status" aria-live="polite">
-                      {profileStatusMessage}
-                    </p>
+                    <button type="button" disabled={busy} onClick={handleChangeEmail} className={changeEmailLinkClassName}>
+                      Change email or verify again
+                    </button>
                   </>
                 ) : (
                   <div className={loginRowClassName}>

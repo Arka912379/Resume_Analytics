@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { Bell, ChevronDown, Clock3, Code2, UserRound } from 'lucide-react'
-import { useLocation } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext.jsx'
+import { Link, useLocation } from 'react-router-dom'
+import useUserStore from '../stores/userStore.js'
 
 // A page that draws its own heading bar (<Navbar inline ... />) calls
 // useHideLayoutNavbar(): while that page is mounted, the layout's pinned navbar
@@ -116,11 +116,11 @@ const Navbar = ({
   greeting = false, // "WELCOME BACK," line above a custom `title`
 }) => {
   const { pathname } = useLocation()
-  const { user } = useAuth()
+  const user = useUserStore((state) => state.userAllData)
   const layoutNavbarHidden = useSyncExternalStore(subscribeHide, isLayoutNavbarHidden)
   const pageHeading = getPageHeading(pathname)
-  const displayName = (user?.displayName || 'NILAYESH').toUpperCase()
-  const profileName = user?.displayName || 'Nilayesh Adhikari'
+  const displayName = (user?.fullName || 'Candidate').toUpperCase()
+  const profileName = user?.fullName || 'Candidate'
   const selectedNameSize = nameSizeClasses.large
   const subtitleProp = subtitle
   subtitle = pageHeading ? pageHeading.subtitle : defaultSubtitle
@@ -158,13 +158,13 @@ const Navbar = ({
             <Clock3 aria-hidden="true" className="h-4 w-4" />
             <span><strong className="block font-mono text-sm leading-none">{duration}</strong><span className="block text-[0.62rem] font-bold leading-tight">Interview Duration</span></span>
           </div>}
-          <div className="flex items-center gap-2">
+          <Link to="/profile" aria-label="Open your profile" className="flex items-center gap-2">
             <div className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden border-2 border-black bg-[#b290ff]">
-              {user?.photoURL ? <img src={user.photoURL} alt={`${user.displayName || 'User'} avatar`} className="h-full w-full object-cover" /> : <UserRound aria-hidden="true" className="h-5 w-5" />}
+              {user?.imageUrl ? <img src={user.imageUrl} alt={`${user.fullName || 'User'} avatar`} className="h-full w-full object-cover" /> : <UserRound aria-hidden="true" className="h-5 w-5" />}
             </div>
-            <span className="max-w-40 truncate text-xs font-bold sm:text-sm">{user?.displayName || 'Candidate'}</span>
+            <span className="max-w-40 truncate text-xs font-bold sm:text-sm">{user?.fullName || 'Candidate'}</span>
             <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0" />
-          </div>
+          </Link>
         </div>
       </div>
     )
@@ -258,11 +258,11 @@ const Navbar = ({
 
         <span aria-hidden="true" className="h-7 w-px shrink-0 bg-[#111] max-[720px]:hidden" />
 
-        <div className="flex items-center gap-2.5 max-[1100px]:gap-2 max-[720px]:gap-1">
+        <Link to="/profile" aria-label="Open your profile" className="flex items-center gap-2.5 max-[1100px]:gap-2 max-[720px]:gap-1">
           <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-[#111] bg-[#b290ff] max-[1100px]:h-10 max-[1100px]:w-10 max-[720px]:h-8 max-[720px]:w-8">
-            {user?.photoURL ? (
+            {user?.imageUrl ? (
               <img
-                src={user.photoURL}
+                src={user.imageUrl}
                 alt={`${profileName} avatar`}
                 className="h-full w-full object-cover"
               />
@@ -274,7 +274,7 @@ const Navbar = ({
             {profileName}
           </span>
           <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-[#111] max-[720px]:h-4 max-[720px]:w-4" />
-        </div>
+        </Link>
       </div>
     </div>
   )
