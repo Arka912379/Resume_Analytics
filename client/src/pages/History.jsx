@@ -1,3 +1,4 @@
+import PageHeading from '../components/PageHeading.jsx'
 import useUserStore from '../stores/userStore.js';
 import {
   Check,
@@ -82,9 +83,10 @@ export default function History() {
   if (!activities) return null;
 
   return (
-    <div className="min-h-screen w-full bg-transparent px-3 py-8 pt-[7rem] sm:px-4 lg:px-6">
+    <div className="min-h-screen w-full bg-transparent px-3 pb-8 sm:px-4 lg:px-6">
       <div className="mx-auto w-full max-w-[1180px] font-sans">
-        <div className="space-y-3" style={{ marginTop: '2rem' }}>
+        <PageHeading title="Old Activities" subtitle="View your past interviews, resume analysis, and score updates." />
+        <div className="space-y-3">
           {activities.length === 0 ? (
             <div className="border-[3px] border-black bg-white p-8 text-center shadow-[4px_4px_0px_#000]">
               <p className="text-sm font-medium text-gray-500">No activities found.</p>

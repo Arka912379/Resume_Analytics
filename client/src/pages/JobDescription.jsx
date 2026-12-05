@@ -1,3 +1,4 @@
+import PageHeading from '../components/PageHeading.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
@@ -17,8 +18,6 @@ import { ArrowRight } from 'lucide-react'
 // `location.state.jobDescription`. Change RESULT_ROUTE (or pass `resultRoute`)
 // if your second page lives at another path.
 //
-// The "JOB DESCRIPTION" heading, bell and user chip come from the existing
-// fixed <Navbar />, so this file only draws the content below them.
 // ===========================================================================
 
 const RESULT_ROUTE = '/JDAnalysis'
@@ -90,13 +89,14 @@ export default function JobDescription({ resultRoute = RESULT_ROUTE }) {
   }
 
   return (
-    <div className="relative isolate min-h-screen w-full min-w-0 flex-1 overflow-hidden bg-[#f7f7f7] text-[#111] lg:h-screen lg:min-h-[640px]">
+    <div className="relative isolate w-full min-w-0 overflow-x-clip bg-[#f7f7f7] text-[#111]">
       <div
-        className={`relative flex min-h-screen flex-col px-4 pb-8 pt-36 transition-[opacity,transform] duration-300 ease-in motion-reduce:transition-none sm:px-6 lg:h-full lg:min-h-0 lg:px-[clamp(2rem,6vw,6.5rem)] lg:pb-[clamp(2rem,24vh,15rem)] lg:pt-[176px] ${
+        className={`relative flex min-h-[calc(100dvh-3.5rem)] flex-col px-4 pb-8 transition-[opacity,transform] duration-300 ease-in motion-reduce:transition-none sm:px-6 lg:px-[clamp(2rem,6vw,6.5rem)] lg:pb-[clamp(2rem,24vh,15rem)] ${
           phase === 'leaving' ? '-translate-y-3 opacity-0' : 'translate-y-0 opacity-100'
         }`}
       >
         <Decorations />
+        <PageHeading title="Job Description" subtitle="Get detailed insights on your resume and make it stronger." className="mx-auto w-full max-w-[1200px]" />
 
         <form
           onSubmit={handleSubmit}

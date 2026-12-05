@@ -1,3 +1,4 @@
+import PageHeading from '../components/PageHeading.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -17,8 +18,6 @@ import {
 // lucide-react (already in your project) and Tailwind.
 // Route:  <Route path="/job-finder" element={<JobFinder />} />
 //
-// The "WELCOME BACK, JOB FINDER" heading, bell and user chip come from the
-// existing fixed <Navbar />, so this file only draws the content below them.
 // The whole page scrolls as one: the green banner and the job cards move
 // together, nothing in this file is fixed to the screen. "Read More" opens the
 // full details over a lightly blurred background.
@@ -709,13 +708,13 @@ function Decorations() {
     <>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-[700px] top-[25px] hidden h-[110px] w-[170px] bg-[radial-gradient(circle,#111_1.8px,transparent_2.2px)] [background-size:20px_20px] 2xl:block"
+        className="pointer-events-none absolute right-[24%] top-3 hidden h-[110px] w-[170px] bg-[radial-gradient(circle,#111_1.8px,transparent_2.2px)] [background-size:20px_20px] 2xl:block"
       />
       {/* the lavender block continues behind the banner and shows past its right edge */}
       <svg
         aria-hidden="true"
         viewBox="0 0 170 113"
-        className="pointer-events-none absolute right-0 top-[93px] hidden h-[113px] w-[170px] xl:block"
+        className="pointer-events-none absolute right-0 top-6 hidden h-[113px] w-[170px] xl:block"
       >
         <rect x="73" y="0" width="97" height="113" fill="#b290ff" />
         <rect x="67" y="0" width="6" height="67" fill="#111" />
@@ -734,8 +733,9 @@ export default function JobFinder() {
   const [selectedJob, setSelectedJob] = useState(null)
 
   return (
-    <div className="relative isolate flex min-h-screen w-full min-w-0 flex-1 flex-col overflow-x-clip bg-[#f7f7f7] px-4 pb-12 pt-36 text-[#111] sm:px-6 lg:pt-[160px]">
+    <div className="relative isolate flex min-h-screen w-full min-w-0 flex-1 flex-col overflow-x-clip bg-[#f7f7f7] px-4 pb-12 text-[#111] sm:px-6">
       <Decorations />
+      <PageHeading eyebrow="Welcome Back," title="Job Finder" />
 
       <div className="relative z-10 flex flex-col gap-10 lg:gap-12">
         <ProfileSummaryBanner profile={profile} />

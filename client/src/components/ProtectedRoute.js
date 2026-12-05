@@ -3,10 +3,14 @@ import useUserStore from '../stores/userStore.js'
 
 const pagePath = (pathname) => pathname.toLowerCase().replace(/\/+$/, '')
 
+const needsUploadRedirect = (user, path) =>
+  user?.needsResumeUpload && path !== '/resumeupload' && path !== '/forgotpassword'
+
 export function hasAccountData(pathname) {
   const { userAllData, dashboardMetrics, activityHistory } = useUserStore.getState()
   if (!userAllData) return false
   const path = pagePath(pathname)
+  if (needsUploadRedirect(userAllData, path)) return false
   if (path === '') return dashboardMetrics !== null && activityHistory !== null
   if (path === '/history') return activityHistory !== null
   return true
@@ -27,7 +31,8 @@ export async function requireUser({ request }) {
   // Load page details only after the server has confirmed the account.
   request.signal.throwIfAborted()
   const path = pagePath(new URL(request.url).pathname)
-  const { fetchDashboardMetrics, fetchActivityHistory } = useUserStore.getState()
+  const { userAllData, fetchDashboardMetrics, fetchActivityHistory } = useUserStore.getState()
+  if (needsUploadRedirect(userAllData, path)) return replace('/resumeUpload')
   try {
     if (path === '') await Promise.all([fetchDashboardMetrics(), fetchActivityHistory()])
     if (path === '/history') await fetchActivityHistory()

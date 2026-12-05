@@ -425,7 +425,7 @@ export default function InterviewPage() {
   const inSession = stage === 'guidelines' || stage === 'ready' || stage === 'live'
 
   return (
-    <section className={`relative min-h-full px-3 pb-4 pt-3 text-[#111] sm:px-4 md:px-5 lg:px-6 ${stage === 'setup' || stage === 'results' ? 'bg-[#fffeFB]' : 'bg-[#f5f3ed]'} ${inSession ? 'overflow-hidden' : ''}`}>
+    <section className={`relative min-h-[calc(100dvh-3.5rem)] px-3 pb-4 pt-3 text-[#111] sm:px-4 md:px-5 lg:px-6 ${stage === 'setup' || stage === 'results' ? 'bg-[#fffeFB]' : 'bg-[#f5f3ed]'} ${inSession ? 'overflow-hidden' : ''}`}>
       {inSession && <InterviewDecorations />}
       {stage === 'results' && <ResultsDecorations />}
 
@@ -449,7 +449,7 @@ export default function InterviewPage() {
         )}
 
         {stage !== 'setup' && (
-          <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-3 md:h-[calc(100dvh-1.75rem)] md:overflow-hidden">
+          <div className={`mx-auto flex w-full max-w-[1600px] flex-col gap-3 ${stage === 'results' ? '' : 'md:h-[calc(100dvh-5.25rem)] md:min-h-[34rem]'}`}>
             {stage === 'ended' ? (
               <InterviewEnded duration={duration} />
             ) : stage === 'results' ? (

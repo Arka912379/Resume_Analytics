@@ -3,6 +3,7 @@ import { signOut } from "firebase/auth";
 import api from "../api/api.js";
 import { auth } from "../lib/firebase.js";
 import { getActivityHistory, getDashboardMetrics } from "../services/dashboardApi.js";
+import useResumeStore from "./resumeStore.js";
 
 // Requests live for the account session, so two navigations can await the same read.
 let session = new AbortController();
@@ -48,6 +49,7 @@ const useUserStore = create((set, get) => ({
         session.abort();
         session = new AbortController();
         pending.clear();
+        useResumeStore.getState().reset();
         set({
             userAllData: null, dashboardMetrics: null, activityHistory: null,
             isAuthenticated: false, strikeDay: 0, refId: null, registrationToken: null,
@@ -91,6 +93,12 @@ const useUserStore = create((set, get) => ({
     fetchActivityHistory: () => loadOnce("activityHistory", async (signal) => ({
         activityHistory: await getActivityHistory(signal),
     })),
+
+    resumeUploaded: (userId) => {
+        const user = get().userAllData;
+        if (!user || user._id !== userId) return;
+        set({ userAllData: { ...user, needsResumeUpload: false }, dashboardMetrics: null, activityHistory: null });
+    },
 
     login: async (email, password) => {
         await api.post("/api/v1/auth/login", { email, password }, { skipFirebaseAuth: true });

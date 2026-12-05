@@ -1,3 +1,4 @@
+import PageHeading from '../components/PageHeading.jsx'
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Activity, CalendarDays, Flame, LogOut, Pencil } from "lucide-react";
 
@@ -494,12 +495,12 @@ function Decorations() {
     <>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-[340px] top-[98px] hidden h-[75px] w-[120px] bg-[radial-gradient(circle,#000_1.8px,transparent_2.2px)] [background-size:19px_19px] xl:block"
+        className="pointer-events-none absolute right-[340px] top-5 hidden h-[75px] w-[120px] bg-[radial-gradient(circle,#000_1.8px,transparent_2.2px)] [background-size:19px_19px] xl:block"
       />
       <svg
         aria-hidden="true"
         viewBox="0 0 210 98"
-        className="pointer-events-none absolute right-0 top-[88px] hidden h-[98px] w-[210px] xl:block"
+        className="pointer-events-none absolute right-0 top-3 hidden h-[98px] w-[210px] xl:block"
       >
         <rect x="93" y="0" width="117" height="98" fill="#7C5CFF" />
         <rect x="70" y="0" width="23" height="87" fill="#000" />
@@ -514,9 +515,6 @@ function Decorations() {
 /* ----------------------------------------------------------------------------
    9. ProfilePage  (state + handlers; the only default export)
 
-   The page title, subtitle, bell and user chip come from the existing fixed
-   <Navbar />, so they are intentionally NOT rendered here. The top padding
-   below only leaves room for that navbar.
    -------------------------------------------------------------------------- */
 export default function ProfilePage() {
   const user = useUserStore(state => state.userAllData);
@@ -651,8 +649,9 @@ export default function ProfilePage() {
 
   /* ---------- render ---------- */
   return (
-    <div className="relative isolate min-h-full overflow-hidden bg-[#F7F7F7] px-4 pb-8 pt-36 font-sans text-black sm:px-8 lg:pt-[175px]">
+    <div className="relative isolate min-h-full overflow-hidden bg-[#F7F7F7] px-4 pb-8 font-sans text-black sm:px-8">
       <Decorations />
+      <PageHeading title="My Profile" subtitle="Manage your profile and account details." />
 
       <form onSubmit={handleSubmit} noValidate className="relative z-10">
         <div className="grid items-stretch gap-8 lg:grid-cols-[5fr_8fr] lg:gap-10">

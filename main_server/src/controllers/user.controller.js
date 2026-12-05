@@ -111,7 +111,7 @@ const register = asyncHandler(async (req, res) => {
     const imageUrl = req.file ? await uploadPhoto(req.file) : defaultPhoto;
     let user;
     try {
-        user = await User.create({ fullName, email, password: await bcrypt.hash(password, 12), imageUrl, userBio: bio, dob, gender });
+        user = await User.create({ fullName, email, password: await bcrypt.hash(password, 12), imageUrl, userBio: bio, dob, gender, needsResumeUpload: true });
     } catch (error) {
         if (error.code === 11000) throw new ApiError(409, "You already have an account.");
         throw error;

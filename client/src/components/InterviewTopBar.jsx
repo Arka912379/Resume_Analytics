@@ -1,6 +1,4 @@
-import { Link } from 'react-router-dom'
-import { Timer, UserRound } from 'lucide-react'
-import useUserStore from '../stores/userStore.js'
+import { Timer } from 'lucide-react'
 
 // Top bar of the interview session (ready / live / results screens).
 // Props: status ('guidelines' | 'ready' | 'live' | 'ended'), durationLabel ('00:18:42'),
@@ -31,8 +29,6 @@ export default function InterviewTopBar({
   showStatus = true,
   showDuration = true,
 }) {
-  const user = useUserStore((state) => state.userAllData)
-  const profileName = user?.fullName || 'Candidate'
   const state = STATUS[status] || STATUS.ready
 
   return (
@@ -83,21 +79,6 @@ export default function InterviewTopBar({
             </span>
           </div>
         )}
-
-        {/* user */}
-        <Link to="/profile" aria-label="Open your profile" className="flex items-center gap-2.5">
-          <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-[#111] bg-[#b290ff] sm:h-12 sm:w-12">
-            {user?.imageUrl ? (
-              <img src={user.imageUrl} alt={`${profileName} avatar`} className="h-full w-full object-cover" />
-            ) : (
-              <UserRound aria-hidden="true" className="h-6 w-6" />
-            )}
-          </span>
-          <span className="hidden text-sm font-bold sm:block">{profileName}</span>
-          <svg viewBox="0 0 12 8" aria-hidden="true" className="hidden h-2 w-3 sm:block">
-            <path d="M0 0h12L6 8z" fill="#111" />
-          </svg>
-        </Link>
       </div>
     </header>
   )

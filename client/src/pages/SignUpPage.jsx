@@ -323,7 +323,7 @@ export default function SignUpPage() {
       if (Object.keys(profileErrors).length) return
       runAction(async () => {
         await register({ ...value, profilePhoto, viaGoogle })
-        await navigate('/', { replace: true })
+        await navigate('/resumeUpload', { replace: true })
       })
     }
   }

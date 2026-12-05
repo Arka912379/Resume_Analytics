@@ -35,7 +35,7 @@ const routes = [
     shouldRevalidate: ({ nextUrl }) => !hasAccountData(nextUrl.pathname),
     children: [
       { path: '/forgotPassword', element: <ForgotPassword /> },
-      { path: '/ResumeUpload', element: <ResumeUpload /> },
+      
       {
         path: '/',
         element: <App />,
@@ -47,6 +47,7 @@ const routes = [
           { path: 'jobDescription', element: <JobDescription /> },
           { path: 'profile', element: <ProfilePage /> },
           { path: 'interview', element: <InterviewPage /> },
+          { path: 'resumeUpload', element: <ResumeUpload /> },
         ],
       },
     ],

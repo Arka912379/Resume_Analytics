@@ -12,6 +12,7 @@ const userSchema = new mongoose.Schema({
 
     },
     userBio: String,
+    needsResumeUpload: Boolean,
     mobile: String,
     gender: { type: String, enum: ['Male', 'Female', 'Other', 'Prefer not to say'] },
     dob: Date,

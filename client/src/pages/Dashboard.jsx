@@ -1,3 +1,4 @@
+import PageHeading from '../components/PageHeading.jsx'
 import { Calendar, FileClock } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import ATSScoreCard from '../components/Atsscorecard.jsx'
@@ -8,9 +9,6 @@ import StatCard from '../components/Statcard.jsx'
 import useUserStore from '../stores/userStore.js'
 import { recentActivity } from '../services/dashboardApi.js'
 
-// The "WELCOME BACK, NAME!" heading, bell and user chip are rendered by the
-// existing fixed <Navbar />, so this page only draws the content below it.
-
 const padCount = (value) => String(value).padStart(2, '0')
 
 // dot grid + staircase from the reference (desktop only, purely decorative)
@@ -19,12 +17,12 @@ function Decorations() {
     <>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-[350px] top-[97px] hidden h-[85px] w-[125px] bg-[radial-gradient(circle,#111_1.6px,transparent_2px)] [background-size:20px_20px] xl:block"
+        className="pointer-events-none absolute bottom-5 right-[260px] hidden h-[85px] w-[125px] bg-[radial-gradient(circle,#111_1.6px,transparent_2px)] [background-size:20px_20px] xl:block"
       />
       <svg
         aria-hidden="true"
         viewBox="0 0 233 123"
-        className="pointer-events-none absolute right-0 top-[92px] hidden h-[123px] w-[233px] xl:block"
+        className="pointer-events-none absolute bottom-0 right-0 hidden h-[123px] w-[233px] xl:block"
       >
         <rect x="113" y="0" width="120" height="123" fill="#7c5cff" />
         <rect x="90" y="0" width="23" height="123" fill="#111" />
@@ -38,6 +36,7 @@ function Decorations() {
 
 export default function Dashboard() {
   const navigate = useNavigate()
+  const fullName = useUserStore(state => state.userAllData?.fullName)
   const data = useUserStore(state => state.dashboardMetrics)
   const history = useUserStore(state => state.activityHistory)
   const daysActive = useUserStore(state => state.strikeDay)
@@ -50,10 +49,16 @@ export default function Dashboard() {
   ]
 
   return (
-    <div className="relative isolate min-h-screen w-full min-w-0 flex-1 overflow-hidden bg-[#f7f7f7] px-4 pb-8 pt-36 text-[#111] sm:px-6 lg:pr-10 lg:pt-[216px]">
-      <Decorations />
-
-      <div className="relative z-10 flex flex-col gap-7">
+    <div className="isolate min-h-screen w-full min-w-0 overflow-x-clip bg-[#f7f7f7] pb-8 text-[#111]">
+      <PageHeading
+        eyebrow="Welcome Back,"
+        title={`${fullName || 'Candidate'}!`}
+        subtitle="Track your progress and get interview ready."
+        className="px-4 sm:px-6 xl:pr-[410px]"
+      >
+        <Decorations />
+      </PageHeading>
+      <div className="flex flex-col gap-7 px-4 sm:px-6 lg:pr-10">
         <div className="grid gap-7 lg:grid-cols-[1.16fr_1fr]">
           <ATSScoreCard score={data.atsScore} menuItems={atsMenu} />
           <QuickActions />
