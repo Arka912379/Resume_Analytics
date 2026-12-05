@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import Navbar, { useHideLayoutNavbar } from './Navbar.jsx'
+import PageHeading from './PageHeading.jsx'
 import InterviewMetaCard from './InterviewMetaCard.jsx'
 import OverallScoreCard from './OverallScoreCard.jsx'
 import RecommendationsCard from './RecommendationsCard.jsx'
@@ -11,10 +11,6 @@ import WeaknessesCard from './WeaknessesCard.jsx'
 // ===========================================================================
 // InterviewResults.jsx - the "Interview Results" page.
 //
-// Route:  <Route path="/interview-results" element={<InterviewResults />} />
-//         (any address works, e.g. results shown at /interview: the page sets its
-//          own heading and hides the layout's navbar while it is on screen)
-//
 // RESPONSIVE, ONE SCREEN:
 //   - wide screens ("fit" mode): the page is exactly one screen high and never
 //     scrolls. The boxes stretch to the full width (left edge = heading, right
@@ -22,9 +18,6 @@ import WeaknessesCard from './WeaknessesCard.jsx'
 //     every box, including Recommendations, is visible.
 //   - narrow / very small windows ("flow" mode): the boxes stack in one or two
 //     columns and the page scrolls normally, so text never gets unreadably small.
-//
-// The heading bar ("INTERVIEW RESULTS", subtitle, bell, user) is drawn here with
-// <Navbar inline title=... />.
 //
 // Each box is its own component in components/interview-results/:
 //   InterviewMetaCard, OverallScoreCard, SkillBreakdownCard,
@@ -70,8 +63,6 @@ const interviewResultsData = {
 
 export default function InterviewResults({ results = interviewResultsData }) {
   const { interviewDate, duration, overallScore, skills, strengths, weaknesses, recommendations } = results
-
-  useHideLayoutNavbar() // this page draws its own heading bar
 
   const rootRef = useRef(null)
   const areaRef = useRef(null)
@@ -165,14 +156,11 @@ export default function InterviewResults({ results = interviewResultsData }) {
     >
       <ResultsDecorations />
 
-      {/* heading bar, drawn by the page: its left edge lines up with the boxes */}
-      <div className="relative z-20 shrink-0 pl-3 max-[720px]:pl-2">
-        <Navbar
-          inline
-          title="Interview Results"
-          subtitle="Here is your detailed performance analysis and personalized feedback."
-        />
-      </div>
+      <PageHeading
+        title="Interview Results"
+        subtitle="Here is your detailed performance analysis and personalized feedback."
+        className="px-5"
+      />
 
       {/* free area under the heading bar; the right margin is kept for the decorations */}
       <div className={`relative z-10 pl-5 pr-5 xl:pr-[76px] ${fit ? 'min-h-0 flex-1' : 'pb-8'}`}>

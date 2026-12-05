@@ -1,41 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useInRouterContext, useNavigate } from "react-router-dom";
+import useResumeStore from "../stores/resumeStore.js";
+import useUserStore from "../stores/userStore.js";
 import AtsScoreResult from "../components/AtsScoreResult";
-
-// =====================================================================
-// Resume upload page - ONE file, no Tailwind / CSS / API files needed.
-//
-// The whole design is drawn on a fixed 1670 x 942 stage that scales to
-// fit the window, so it always matches the reference image.
-//
-// The page opens as an overlay: everything behind the white window card
-// is blurred (the dashboard underneath, plus the decorative shapes).
-//
-// Closing the page (back to the dashboard):
-//   - click anywhere on the blurred area outside the card
-//   - click the cross button in the top-right corner of the card
-//   - press Escape
-//
-// Flow:
-//   drop a file anywhere on the page (or click the dotted box and pick one)
-//   -> the file is thrown like a basketball into the hoop
-//   -> it drops through the net and lands INSIDE the dotted box
-//   -> resume analysis starts automatically (no button to press)
-//   -> the green ATS SCORE popup opens over a blurred page, then the app
-//      moves to the dashboard by itself (AtsScoreResult.jsx)
-//
-//
-// Optional props:
-//   onAnalyze(file, { signal }) -> Promise   (plug in your real analysis;
-//                                             a 5 second simulation is used
-//                                             when it is not provided)
-//   onAnalysisComplete(file, result)
-//   onGoToDashboard(result)                  (default: navigate(DASHBOARD_PATH))
-//   onClose()                                (blurred area / cross / Escape;
-//                                             default: navigate(DASHBOARD_PATH))
-//
-// The analysis result should contain { score: 1-100 }.
-// =====================================================================
 
 const STAGE_W = 1670;
 const STAGE_H = 942;
@@ -52,14 +19,7 @@ const GRAY_TEXT = "#4e4e4f";
 const ERROR_RED = "#c0143c";
 const OK_GREEN = "#0e7a50";
 
-const ALLOWED_EXTENSIONS = ["pdf", "doc", "docx"];
-const ALLOWED_MIME = [
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-];
-const ACCEPT_ATTR =
-  ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const PDF_TYPE = "application/pdf";
 
 // dotted upload box (stage coordinates)
 const BOX = { x: 584, y: 505, w: 504, h: 210 };
@@ -102,11 +62,8 @@ function getExtension(name) {
 }
 
 function validateFile(file) {
-  if (!ALLOWED_EXTENSIONS.includes(getExtension(file.name))) {
-    return "Only PDF, DOC and DOCX files are supported.";
-  }
-  if (file.type && !ALLOWED_MIME.includes(file.type)) {
-    return "Only PDF, DOC and DOCX files are supported.";
+  if (getExtension(file.name) !== "pdf" || (file.type && file.type !== PDF_TYPE)) {
+    return "Choose a PDF resume.";
   }
   return "";
 }
@@ -128,47 +85,6 @@ function pillWidthFor(name) {
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-
-// demo score for the simulated analysis (same file -> same score)
-function simulatedScore(file) {
-  let hash = 2166136261;
-  const text = fileSignature(file);
-  for (let i = 0; i < text.length; i += 1) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return 48 + ((hash >>> 0) % 49); // 48 - 96
-}
-
-function normalizeScore(value, file) {
-  const number = Number(value);
-  return Number.isFinite(number) && number > 0
-    ? clamp(Math.round(number), 1, 100)
-    : simulatedScore(file);
-}
-
-// default analysis (replace through the onAnalyze prop)
-function simulateAnalysis(file, { signal } = {}) {
-  return new Promise((resolve, reject) => {
-    const abort = () => reject(new DOMException("Analysis cancelled", "AbortError"));
-
-    if (signal?.aborted) {
-      abort();
-      return;
-    }
-
-    const timer = setTimeout(() => resolve({ fileName: file.name, size: file.size, score: simulatedScore(file) }), 5200);
-
-    signal?.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-        abort();
-      },
-      { once: true }
-    );
-  });
-}
 
 // triangle wave that folds a value back into [-1, 1]
 function fold(u) {
@@ -250,10 +166,13 @@ function MiniDoc() {
 // =====================================================================
 // PAGE
 // =====================================================================
-function ResumeUploadPage({ onAnalyze = simulateAnalysis, onAnalysisComplete, onGoToDashboard, onClose }) {
+function ResumeUploadPage({ onAnalyze, onAnalysisComplete, onGoToDashboard, onClose }) {
   const inRouter = useInRouterContext();
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const navigate = inRouter ? useNavigate() : null; // stable for the life of the component
+
+  const parseResume = useResumeStore(state => state.parseResume);
+  const needsResumeUpload = useUserStore(state => state.userAllData?.needsResumeUpload);
 
   const [viewport, setViewport] = useState({ w: STAGE_W, h: STAGE_H });
   const [scoreInfo, setScoreInfo] = useState(null);
@@ -297,7 +216,7 @@ function ResumeUploadPage({ onAnalyze = simulateAnalysis, onAnalysisComplete, on
   const landedRef = useRef(null);
 
   phaseRef.current = phase;
-  onAnalyzeRef.current = onAnalyze;
+  onAnalyzeRef.current = onAnalyze ?? parseResume;
   onCompleteRef.current = onAnalysisComplete;
 
   // ---------- layout: the stage always fills the window ----------
@@ -325,6 +244,7 @@ function ResumeUploadPage({ onAnalyze = simulateAnalysis, onAnalysisComplete, on
   // cancels whatever is running, then lets the parent decide (onClose) or
   // navigates to the dashboard route.
   const handleClose = useCallback(() => {
+    if (needsResumeUpload) return;
     runRef.current += 1;
     abortRef.current?.abort();
     activeSig.current = null;
@@ -335,7 +255,7 @@ function ResumeUploadPage({ onAnalyze = simulateAnalysis, onAnalysisComplete, on
     } else if (navigate) {
       navigate(DASHBOARD_PATH);
     }
-  }, [navigate, onClose]);
+  }, [navigate, needsResumeUpload, onClose]);
 
   // Escape closes the page too (not while the ATS popup is showing)
   useEffect(() => {
@@ -373,6 +293,14 @@ function ResumeUploadPage({ onAnalyze = simulateAnalysis, onAnalysisComplete, on
           const result = await onAnalyzeRef.current(target, { signal: controller.signal });
           if (runRef.current !== runId) return;
 
+          if (!onAnalyze) {
+            useUserStore.getState().resumeUploaded(result.userId);
+            if (needsResumeUpload && navigate) {
+              await navigate(DASHBOARD_PATH, { replace: true });
+              return;
+            }
+          }
+
           setProgress(100);
           await new Promise((resolve) => setTimeout(resolve, 550));
           if (runRef.current !== runId) return;
@@ -381,18 +309,18 @@ function ResumeUploadPage({ onAnalyze = simulateAnalysis, onAnalysisComplete, on
           activeSig.current = null;
           setPhase("done");
           onCompleteRef.current?.(target, result);
-          setScoreInfo({ score: normalizeScore(result?.score, target), fileName: target.name, result });
+          setScoreInfo({ score: result.atsScore ?? result.score, fileName: target.name, result });
           setShowScore(true);
         } catch (problem) {
           if (runRef.current !== runId || problem?.name === "AbortError") return;
 
           activeSig.current = null;
           setPhase("failed");
-          showMessage("Analysis failed. Please try again.");
+          setMessage({ text: problem?.response?.data?.message || "Upload failed. Choose your PDF to try again.", kind: "error" });
         }
       })();
     },
-    [showMessage]
+    [navigate, needsResumeUpload, onAnalyze]
   );
 
   // the file touched down inside the box -> select it and analyse it
@@ -556,7 +484,7 @@ function ResumeUploadPage({ onAnalyze = simulateAnalysis, onAnalysisComplete, on
     const inspect = (event) => {
       const first = Array.from(event.dataTransfer?.items || [])[0];
       const bad = Boolean(
-        first && first.kind === "file" && first.type && !ALLOWED_MIME.includes(first.type)
+        first && first.kind === "file" && first.type && first.type !== PDF_TYPE
       );
       setInvalidDrag(bad);
       return bad;
@@ -607,7 +535,7 @@ function ResumeUploadPage({ onAnalyze = simulateAnalysis, onAnalysisComplete, on
       endDrag();
 
       if (!dropped) {
-        showMessage("Please drop a PDF, DOC or DOCX file.");
+        showMessage("Please drop a PDF file.");
         return;
       }
 
@@ -625,6 +553,7 @@ function ResumeUploadPage({ onAnalyze = simulateAnalysis, onAnalysisComplete, on
       window.removeEventListener("dragleave", onLeave);
       window.removeEventListener("drop", onDrop);
       clearTimeout(messageTimer.current);
+      runRef.current += 1;
       abortRef.current?.abort();
     };
   }, [showMessage]);
@@ -851,7 +780,7 @@ function ResumeUploadPage({ onAnalyze = simulateAnalysis, onAnalysisComplete, on
     : LAVENDER;
 
   // text under the box
-  let bottomText = "Supported format: PDF, DOC, DOCX";
+  let bottomText = needsResumeUpload ? "Upload a PDF resume to continue to your dashboard." : "Supported format: PDF";
   let bottomFill = GRAY_TEXT;
   let bottomWeight = 500;
 
@@ -878,6 +807,7 @@ function ResumeUploadPage({ onAnalyze = simulateAnalysis, onAnalysisComplete, on
         /* the page is an overlay: whatever is behind it gets blurred */
         .rup-root {
           position: fixed;
+          z-index: 40;
           inset: 0;
           overflow: hidden;
           background: rgba(255, 254, 254, 0.55);
@@ -1409,28 +1339,29 @@ function ResumeUploadPage({ onAnalyze = simulateAnalysis, onAnalysisComplete, on
             pointerEvents: "none",
           }}
         >
-        {/* cross button: back to the dashboard */}
-        <button
-          type="button"
-          className="rup-close"
-          aria-label="Close and go back to the dashboard"
-          title="Close"
-          onClick={(event) => {
-            event.stopPropagation();
-            handleClose();
-          }}
-        >
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-            <path d="M2 2 L12 12 M12 2 L2 12" fill="none" stroke="#000" strokeWidth="3.2" strokeLinecap="round" />
-          </svg>
-        </button>
+        {!needsResumeUpload && (
+          <button
+            type="button"
+            className="rup-close"
+            aria-label="Close and go back to the dashboard"
+            title="Close"
+            onClick={(event) => {
+              event.stopPropagation();
+              handleClose();
+            }}
+          >
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M2 2 L12 12 M12 2 L2 12" fill="none" stroke="#000" strokeWidth="3.2" strokeLinecap="round" />
+            </svg>
+          </button>
+        )}
 
         {/* click target = the dotted upload area (drops are handled page-wide) */}
         <div
           className="rup-hit"
           role="button"
           tabIndex={0}
-          aria-label="Upload your resume. Click to choose a PDF, DOC or DOCX file, or drop one anywhere on the page."
+          aria-label="Upload your resume. Click to choose a PDF file, or drop one anywhere on the page."
           onClick={handleBoxClick}
           onKeyDown={handleKeyDown}
         />
@@ -1439,7 +1370,7 @@ function ResumeUploadPage({ onAnalyze = simulateAnalysis, onAnalysisComplete, on
         <input
           ref={inputRef}
           type="file"
-          accept={ACCEPT_ATTR}
+          accept=".pdf,application/pdf"
           onChange={handleInputChange}
           onClick={(event) => event.stopPropagation()}
           style={{ display: "none" }}

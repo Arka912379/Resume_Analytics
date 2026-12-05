@@ -37,10 +37,11 @@ const profileHeaderClassName =
 function joinClassNames(...classNames) {
   return classNames.filter(Boolean).join(' ')
 }
+import logo from "/logo.png"
 
 export default function BrandLogo({
   mark = 'AI',
-  title = 'AI INTERVIEW',
+  title = 'RoleMitra',
   tagline = 'PRACTICE. IMPROVE. SUCCEED.',
   className,
   density = 'default',
@@ -56,12 +57,12 @@ export default function BrandLogo({
       )}
     >
       <div
-        className={
-          isProfile ? profileBrandMarkClassName : isCompact ? compactBrandMarkClassName : brandMarkClassName
-        }
+        // className={
+        //   isProfile ? profileBrandMarkClassName : isCompact ? compactBrandMarkClassName : brandMarkClassName
+        // }
         aria-hidden="true"
       >
-        {mark}
+        <img src={logo} alt="" className="h-8" />
       </div>
       <div>
         <p className={isProfile ? profileTitleClassName : isCompact ? compactTitleClassName : titleClassName}>

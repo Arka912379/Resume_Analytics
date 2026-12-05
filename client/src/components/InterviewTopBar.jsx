@@ -1,5 +1,4 @@
-import { Timer, UserRound } from 'lucide-react'
-import { useAuth } from '../contexts/AuthContext.jsx'
+import { Timer } from 'lucide-react'
 
 // Top bar of the interview session (ready / live / results screens).
 // Props: status ('guidelines' | 'ready' | 'live' | 'ended'), durationLabel ('00:18:42'),
@@ -30,9 +29,6 @@ export default function InterviewTopBar({
   showStatus = true,
   showDuration = true,
 }) {
-  const auth = useAuth()
-  const user = auth?.user
-  const profileName = user?.displayName || 'Nilayesh Adhikari'
   const state = STATUS[status] || STATUS.ready
 
   return (
@@ -83,21 +79,6 @@ export default function InterviewTopBar({
             </span>
           </div>
         )}
-
-        {/* user */}
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-[#111] bg-[#b290ff] sm:h-12 sm:w-12">
-            {user?.photoURL ? (
-              <img src={user.photoURL} alt={`${profileName} avatar`} className="h-full w-full object-cover" />
-            ) : (
-              <UserRound aria-hidden="true" className="h-6 w-6" />
-            )}
-          </span>
-          <span className="hidden text-sm font-bold sm:block">{profileName}</span>
-          <svg viewBox="0 0 12 8" aria-hidden="true" className="hidden h-2 w-3 sm:block">
-            <path d="M0 0h12L6 8z" fill="#111" />
-          </svg>
-        </div>
       </div>
     </header>
   )

@@ -9,7 +9,7 @@ import React, { useEffect, useRef, useState } from "react";
 //    (use it to go to the dashboard). Click / Enter / Esc skips the wait.
 //
 // Props:
-//   score     number 1-100
+//   score     number 0-100
 //   onFinish  called once, after the leave transition
 //   holdMs    how long the card stays before leaving (default 4200)
 // =====================================================================
@@ -38,7 +38,7 @@ function tierFor(score) {
 }
 
 function AtsScoreResult({ score, onFinish, holdMs = 4200 }) {
-  const safeScore = clamp(Math.round(Number(score) || 1), 1, 100);
+  const safeScore = clamp(Math.round(Number(score) || 0), 0, 100);
   const tier = tierFor(safeScore);
 
   const [phase, setPhase] = useState("enter"); // enter | leave

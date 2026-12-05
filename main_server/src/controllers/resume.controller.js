@@ -34,18 +34,6 @@ const parsePDF = asyncHandler(async (req, res, next) => {
         throw new ApiError(404, "User not found");
     }
 
-    const fileName = originalname;
-
-    const uploadResult = await uploadToImageKit(buffer, fileName);
-    const { url, fileId } = uploadResult ?? {};
-    if (!url || !fileId) {
-        throw new ApiError(500, "Failed to upload resume");
-    }
-    const resume = await Resume.findOne({ userId: user._id });
-    if (resume?.fileId) {
-        await deleteFromImageKit(resume.fileId);
-    }
-
     const parser = new PDFParse({
         data: buffer
     });
@@ -145,6 +133,10 @@ const parsePDF = asyncHandler(async (req, res, next) => {
     }
     delete parsedData.atsScore;
 
+    const fileName = originalname;
+    const { url, fileId } = await uploadToImageKit(buffer, fileName) ?? {};
+    if (!url || !fileId) throw new ApiError(500, "Failed to upload resume");
+    const previousResume = await Resume.findOne({ userId: user._id }).select("fileId").lean();
     const newResume = await Resume.findOneAndUpdate(
         { userId: user._id },
         {
@@ -168,6 +160,13 @@ const parsePDF = asyncHandler(async (req, res, next) => {
         resumeId: newResume._id,
         typeOfHistory: 'resume',
     });
+
+    if (user.needsResumeUpload) {
+        await User.updateOne({ _id: user._id }, { $unset: { needsResumeUpload: 1 } });
+    }
+    if (previousResume?.fileId && previousResume.fileId !== fileId) {
+        await deleteFromImageKit(previousResume.fileId).catch(error => console.warn("Could not remove previous resume file", error.message));
+    }
 
     return res
         .status(200)

@@ -1,81 +1,10 @@
+import PageHeading from '../components/PageHeading.jsx'
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Activity, CalendarDays, Flame, LogOut, Pencil } from "lucide-react";
 
-/* ============================================================================
-   ProfilePage.jsx  –  "My Profile" page (React + Tailwind, single file)
+import { Navigate, useNavigate } from "react-router-dom";
+import useUserStore from "../stores/userStore.js";
 
-   • Renders ONLY the main-content area. Do not render your sidebar here.
-     Mount it in your router:  <Route path="/profile" element={<ProfilePage />} />
-     (inside the same layout/outlet where your other pages appear)
-   • Zero dependencies besides React + Tailwind (icons are inline SVG).
-   • Backend later: replace the bodies of `profileApi.*` below. Nothing else changes.
-   ========================================================================== */
-
-/* ----------------------------------------------------------------------------
-   1. API LAYER  (mock now – swap for real fetch calls later)
-   -------------------------------------------------------------------------- */
-const API_BASE = "/api/profile"; // <- change when your backend exists
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const MOCK_PROFILE = {
-  fullName: "Nilayesh Adhikari",
-  email: "nilayesh.adhikari@example.com",
-  gender: "Male",
-  mobile: "+91 98765 43210",
-  dob: "2000-03-15", // ISO yyyy-mm-dd
-  bio: "Passionate about technology and continuous learning. Actively preparing for opportunities to grow my career in software development.",
-  avatarUrl: "", // e.g. "/images/nilayesh.jpg" – empty shows the default avatar
-};
-
-export const profileApi = {
-  /** GET /api/profile */
-  async getProfile() {
-    // const res = await fetch(API_BASE, { credentials: "include" });
-    // if (!res.ok) throw new Error("Could not load profile");
-    // return res.json();
-    await wait(400);
-    return { ...MOCK_PROFILE };
-  },
-
-  /** PUT /api/profile  – body: { fullName, email, gender, mobile, dob, bio } */
-  async updateProfile(data) {
-    // const res = await fetch(API_BASE, {
-    //   method: "PUT",
-    //   headers: { "Content-Type": "application/json" },
-    //   credentials: "include",
-    //   body: JSON.stringify(data),
-    // });
-    // if (!res.ok) throw new Error("Could not save profile");
-    // return res.json();
-    await wait(600);
-    Object.assign(MOCK_PROFILE, data);
-    return { ...MOCK_PROFILE };
-  },
-
-  /** POST /api/profile/avatar  – multipart field "avatar" -> { avatarUrl } */
-  async updateProfilePicture(file) {
-    // const body = new FormData();
-    // body.append("avatar", file);
-    // const res = await fetch(`${API_BASE}/avatar`, { method: "POST", credentials: "include", body });
-    // if (!res.ok) throw new Error("Could not upload picture");
-    // return res.json();
-    await wait(600);
-    const avatarUrl = URL.createObjectURL(file);
-    MOCK_PROFILE.avatarUrl = avatarUrl;
-    return { avatarUrl };
-  },
-
-  /** DELETE /api/profile/avatar */
-  async removeProfilePicture() {
-    // await fetch(`${API_BASE}/avatar`, { method: "DELETE", credentials: "include" });
-    await wait(400);
-    MOCK_PROFILE.avatarUrl = "";
-    return { avatarUrl: "" };
-  },
-};
-
-/* ----------------------------------------------------------------------------
-   2. HELPERS
-   -------------------------------------------------------------------------- */
 const GENDER_OPTIONS = ["Male", "Female", "Other", "Prefer not to say"];
 const BIO_MAX = 300;
 const AVATAR_MAX_MB = 5;
@@ -104,13 +33,10 @@ function validate(values) {
   if (!values.email.trim()) errors.email = "Enter your email address.";
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()))
     errors.email = "Enter a valid email address.";
-  if (!values.gender) errors.gender = "Select your gender.";
   const digits = values.mobile.replace(/\D/g, "");
-  if (!values.mobile.trim()) errors.mobile = "Enter your mobile number.";
-  else if (digits.length < 7 || digits.length > 15 || !/^[+\d\s()-]+$/.test(values.mobile))
+  if (values.mobile && (digits.length < 7 || digits.length > 15 || !/^[+\d\s()-]+$/.test(values.mobile)))
     errors.mobile = "Enter a valid mobile number.";
-  if (!values.dob) errors.dob = "Select your date of birth.";
-  else if (values.dob > todayISO()) errors.dob = "Date of birth can't be in the future.";
+  if (values.dob > todayISO()) errors.dob = "Date of birth can't be in the future.";
   if (values.bio.length > BIO_MAX) errors.bio = `Bio can be up to ${BIO_MAX} characters.`;
   return errors;
 }
@@ -428,9 +354,7 @@ function ProfileForm({ values, errors, isEditing, onChange }) {
           name="email"
           autoComplete="email"
           value={values.email}
-          readOnly={!isEditing}
-          tabIndex={isEditing ? 0 : -1}
-          onChange={(e) => onChange("email", e.target.value)}
+          readOnly
           className={INPUT_CLS}
         />
       </FieldRow>
@@ -452,6 +376,7 @@ function ProfileForm({ values, errors, isEditing, onChange }) {
           onChange={(e) => onChange("gender", e.target.value)}
           className={`${INPUT_CLS} cursor-pointer appearance-none disabled:cursor-default disabled:opacity-100 disabled:[-webkit-text-fill-color:#000]`}
         >
+          <option value="">Not provided</option>
           {GENDER_OPTIONS.map((g) => (
             <option key={g} value={g}>
               {g}
@@ -467,6 +392,7 @@ function ProfileForm({ values, errors, isEditing, onChange }) {
           inputMode="tel"
           name="tel"
           autoComplete="tel"
+          placeholder="Not provided"
           value={values.mobile}
           readOnly={!isEditing}
           tabIndex={isEditing ? 0 : -1}
@@ -500,6 +426,7 @@ function ProfileForm({ values, errors, isEditing, onChange }) {
           type={isEditing ? "date" : "text"}
           name="bday"
           max={todayISO()}
+          placeholder="Not provided"
           value={isEditing ? values.dob : formatDate(values.dob)}
           readOnly={!isEditing}
           tabIndex={isEditing ? 0 : -1}
@@ -518,7 +445,7 @@ function ProfileForm({ values, errors, isEditing, onChange }) {
           value={values.bio}
           readOnly={!isEditing}
           tabIndex={isEditing ? 0 : -1}
-          placeholder="Tell us a little about yourself"
+          placeholder={isEditing ? "Tell us a little about yourself" : "Not provided"}
           onChange={(e) => onChange("bio", e.target.value)}
           className={`${INPUT_CLS} resize-none overflow-hidden font-normal leading-7 sm:text-xl sm:leading-7`}
         />
@@ -568,12 +495,12 @@ function Decorations() {
     <>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-[340px] top-[98px] hidden h-[75px] w-[120px] bg-[radial-gradient(circle,#000_1.8px,transparent_2.2px)] [background-size:19px_19px] xl:block"
+        className="pointer-events-none absolute right-[340px] top-5 hidden h-[75px] w-[120px] bg-[radial-gradient(circle,#000_1.8px,transparent_2.2px)] [background-size:19px_19px] xl:block"
       />
       <svg
         aria-hidden="true"
         viewBox="0 0 210 98"
-        className="pointer-events-none absolute right-0 top-[88px] hidden h-[98px] w-[210px] xl:block"
+        className="pointer-events-none absolute right-0 top-3 hidden h-[98px] w-[210px] xl:block"
       >
         <rect x="93" y="0" width="117" height="98" fill="#7C5CFF" />
         <rect x="70" y="0" width="23" height="87" fill="#000" />
@@ -588,35 +515,29 @@ function Decorations() {
 /* ----------------------------------------------------------------------------
    9. ProfilePage  (state + handlers; the only default export)
 
-   The page title, subtitle, bell and user chip come from the existing fixed
-   <Navbar />, so they are intentionally NOT rendered here. The top padding
-   below only leaves room for that navbar.
    -------------------------------------------------------------------------- */
 export default function ProfilePage() {
-  const [profile, setProfile] = useState(null); // last saved data
+  const user = useUserStore(state => state.userAllData);
+  const strikeDay = useUserStore(state => state.strikeDay);
+  const logout = useUserStore(state => state.logout);
+  const updateProfile = useUserStore(state => state.updateProfile);
+  const navigate = useNavigate();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const profile = user && {
+    fullName: user.fullName, email: user.email, mobile: user.mobile ?? "",
+    gender: user.gender ?? "", dob: user.dob?.slice(0, 10) ?? "",
+    bio: user.userBio ?? "", avatarUrl: user.imageUrl,
+  };
   const [draft, setDraft] = useState(null); // data being edited
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errors, setErrors] = useState({});
-  const [loadError, setLoadError] = useState("");
 
   const [avatarPreview, setAvatarPreview] = useState(""); // blob: url of picked image
   const [avatarFile, setAvatarFile] = useState(null); // File to upload on save
   const [avatarRemoved, setAvatarRemoved] = useState(false);
 
   const [toast, setToast] = useState(null); // { type: "success" | "error", message }
-
-  /* fetch profile on mount */
-  useEffect(() => {
-    let cancelled = false;
-    profileApi
-      .getProfile()
-      .then((data) => !cancelled && setProfile(data))
-      .catch((err) => !cancelled && setLoadError(err.message || "Could not load your profile."));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   /* free the blob URL when it is replaced or the page unmounts */
   useEffect(
@@ -633,25 +554,18 @@ export default function ProfilePage() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  if (loadError) {
-    return (
-      <div className="p-8">
-        <p role="alert" className="border-2 border-black bg-red-200 p-4 font-bold shadow-[5px_5px_0_0_#000]">
-          {loadError}
-        </p>
-      </div>
-    );
-  }
+  if (!profile) return <Navigate to="/login" replace />;
 
-  if (!profile) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center bg-[#F7F7F7]">
-        <p className="inline-flex items-center gap-3 border-2 border-black bg-[#B9A7FB] px-5 py-3 font-extrabold shadow-[5px_5px_0_0_#000]">
-          <Spinner /> Loading profile...
-        </p>
-      </div>
-    );
-  }
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logout();
+      await navigate("/login", { replace: true });
+    } catch {
+      setToast({ type: "error", message: "Could not finish logging out. Please try again." });
+      setLoggingOut(false);
+    }
+  };
 
   const values = isEditing ? draft : profile;
   const shownAvatar = avatarPreview || (avatarRemoved ? "" : profile.avatarUrl);
@@ -716,25 +630,18 @@ export default function ProfilePage() {
 
     setIsSaving(true);
     try {
-      let avatarUrl = profile.avatarUrl;
-      if (avatarFile) ({ avatarUrl } = await profileApi.updateProfilePicture(avatarFile));
-      else if (avatarRemoved) ({ avatarUrl } = await profileApi.removeProfilePicture());
-
-      const saved = await profileApi.updateProfile({
-        ...draft,
-        fullName: draft.fullName.trim(),
-        email: draft.email.trim(),
-        mobile: draft.mobile.trim(),
-        bio: draft.bio.trim(),
-      });
-
-      setProfile({ ...saved, avatarUrl });
+      await updateProfile(draft, avatarFile, avatarRemoved);
       setIsEditing(false);
       setDraft(null);
       resetAvatarChanges();
       setToast({ type: "success", message: "Profile updated." });
     } catch (err) {
-      setToast({ type: "error", message: err.message || "Could not save your profile. Try again." });
+      if ([401, 403, 404].includes(err.response?.status)) {
+        useUserStore.getState().clearSession();
+        navigate("/login", { replace: true });
+      } else {
+        setToast({ type: "error", message: err.response?.data?.message || "Could not save your profile. Try again." });
+      }
     } finally {
       setIsSaving(false);
     }
@@ -742,8 +649,9 @@ export default function ProfilePage() {
 
   /* ---------- render ---------- */
   return (
-    <div className="relative isolate min-h-full overflow-hidden bg-[#F7F7F7] px-4 pb-8 pt-36 font-sans text-black sm:px-8 lg:pt-[175px]">
+    <div className="relative isolate min-h-full overflow-hidden bg-[#F7F7F7] px-4 pb-8 font-sans text-black sm:px-8">
       <Decorations />
+      <PageHeading title="My Profile" subtitle="Manage your profile and account details." />
 
       <form onSubmit={handleSubmit} noValidate className="relative z-10">
         <div className="grid items-stretch gap-8 lg:grid-cols-[5fr_8fr] lg:gap-10">
@@ -751,15 +659,56 @@ export default function ProfilePage() {
             name={profile.fullName}
             email={profile.email}
             src={shownAvatar}
-            disabled={isSaving}
+            disabled={isSaving || loggingOut}
             onSelectFile={handleSelectAvatar}
             onRemove={handleRemoveAvatar}
           />
           <ProfileForm values={values} errors={errors} isEditing={isEditing} onChange={handleChange} />
         </div>
 
-        <ProfileActions isEditing={isEditing} isSaving={isSaving} onEdit={startEdit} onCancel={cancelEdit} />
+        <fieldset disabled={loggingOut}>
+          <ProfileActions isEditing={isEditing} isSaving={isSaving} onEdit={startEdit} onCancel={cancelEdit} />
+        </fieldset>
       </form>
+
+      <section aria-labelledby="account-details-title" className="relative mt-8 border-2 border-black bg-white shadow-[6px_6px_0_#111]">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-black px-4 py-3 sm:px-6">
+          <h2 id="account-details-title" className="text-xl font-black tracking-tight sm:text-2xl">Account details</h2>
+          <button type="button" disabled={loggingOut || isSaving} onClick={handleLogout}
+            className="inline-flex items-center gap-2 border-2 border-black bg-[#ffd93b] px-3 py-2 text-sm font-bold shadow-[3px_3px_0_#111] hover:bg-[#ffe979] focus-visible:outline-2 focus-visible:outline-offset-4 disabled:opacity-60">
+            <LogOut size={16} aria-hidden="true" /> {loggingOut ? "Logging out..." : "Log out"}
+          </button>
+        </header>
+        <div className="grid gap-5 p-4 sm:p-6 md:grid-cols-[minmax(12rem,1fr)_minmax(0,2fr)]">
+          <dl className="flex flex-col justify-between gap-4 border-2 border-black bg-[#b9a7fb] p-5 shadow-[4px_4px_0_#111]">
+            <dt className="flex items-center justify-between gap-3 text-sm font-black uppercase tracking-wide">
+              Active streak
+              <span className="grid size-10 place-items-center rounded-full border-2 border-black bg-[#ffd93b]">
+                <Flame size={22} aria-hidden="true" />
+              </span>
+            </dt>
+            <dd className="flex flex-wrap items-baseline gap-2">
+              <strong className="text-6xl leading-none font-black tracking-tighter tabular-nums">{strikeDay}</strong>
+              <span className="text-xl font-bold">{strikeDay === 1 ? "day" : "days"}</span>
+            </dd>
+          </dl>
+          <dl className="divide-y divide-black/20">
+            {[
+              { label: "Joined", date: user.createdAt, Icon: CalendarDays, color: "bg-[#b9a7fb]" },
+              { label: "Profile updated", date: user.updatedAt, Icon: Pencil, color: "bg-[#6de5a6]" },
+              { label: "Last API activity", date: user.apiCallDate, Icon: Activity, color: "bg-[#ffd93b]" },
+            ].map(({ label, date, Icon, color }) => (
+              <div key={label} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
+                <dt className="flex items-center gap-3 text-sm font-semibold">
+                  <span className={`grid size-8 place-items-center border border-black ${color}`}><Icon size={16} aria-hidden="true" /></span>
+                  {label}
+                </dt>
+                <dd className="text-sm font-bold">{formatDate(date?.slice(0, 10)) || "Not available"}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
 
       {toast && (
         <div

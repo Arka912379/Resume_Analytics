@@ -14,21 +14,12 @@ api.interceptors.request.use(
     async (config) => {
         const firebaseUser = auth.currentUser;
 
-        if (!firebaseUser) {
+        if (config.skipFirebaseAuth || !firebaseUser) {
             return config;
         }
 
-        try {
-            const token = await firebaseUser.getIdToken();
-
-            config.headers.Authorization = `Bearer ${token}`;
-        } catch (error) {
-            console.error(
-                "Unable to retrieve Firebase authentication token:",
-                error
-            );
-        }
-
+        const token = await firebaseUser.getIdToken();
+        config.headers.Authorization = `Bearer ${token}`;
         return config;
     },
     (error) => Promise.reject(error)

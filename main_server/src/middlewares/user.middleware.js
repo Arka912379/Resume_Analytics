@@ -1,9 +1,19 @@
 import jwt from "jsonwebtoken";
-import User from "../models/user.model.js";
+import User, { emailCollation } from "../models/user.model.js";
 import { ApiError } from "../utils/apiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { getAuth } from "firebase-admin/auth";
 import app from "../configs/firebaseAdmin.js";
+
+export async function verifiedFirebaseIdentity(token) {
+    try {
+        const identity = await getAuth(app).verifyIdToken(token);
+        if (identity.email_verified && identity.email) return identity;
+    } catch {
+        throw new ApiError(401, "Invalid or expired Firebase token");
+    }
+    throw new ApiError(401, "A verified email address is required.");
+}
 
 const verifyUser = asyncHandler(async (req, res, next) => {
     const authHeader = req.headers.authorization;
@@ -13,23 +23,11 @@ const verifyUser = asyncHandler(async (req, res, next) => {
         : null;
 
     const cookieToken = req.cookies?.authToken;
-    console.log(cookieToken)
     let email;
 
     // Firebase authentication gets priority
     if (firebaseToken) {
-        try {
-            const decoded = await getAuth(app).verifyIdToken(
-                firebaseToken
-            );
-
-            email = decoded.email;
-        } catch (error) {
-            throw new ApiError(
-                401,
-                "Invalid or expired Firebase token"
-            );
-        }
+        email = (await verifiedFirebaseIdentity(firebaseToken)).email;
     }
 
     // Fall back to JWT cookie
@@ -55,6 +53,7 @@ const verifyUser = asyncHandler(async (req, res, next) => {
     }
 
     const user = await User.findOne({ email })
+        .collation(emailCollation)
         .select("-password")
         .lean();
 

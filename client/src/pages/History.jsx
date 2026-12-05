@@ -1,121 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import PageHeading from '../components/PageHeading.jsx'
+import useUserStore from '../stores/userStore.js';
 import {
   Check,
   FileText,
   Search,
   FileSearch,
 } from 'lucide-react';
-
-const initialActivities = [
-  {
-    _id: '6ac17354320b61ea33439595',
-    userId: '6ac16743e9474635a153b63f',
-    resumeId: '6ac16e3f6d63596166146205',
-    typeOfHistory: 'resume',
-    createdAt: '2026-10-06T10:30:00',
-    updatedAt: '2026-10-06T10:30:00',
-    __v: 0,
-  },
-  {
-    _id: '6ac171755af0a1c190d1bb6a',
-    userId: '6ac16743e9474635a153b63f',
-    jobFinderId: '6ac171755af0a1c190d1bb5f',
-    typeOfHistory: 'jobFinder',
-    createdAt: '2026-10-05T16:15:00',
-    updatedAt: '2026-10-05T16:15:00',
-    __v: 0,
-  },
-  {
-    _id: '6ac170725af0a1c190d1bb59',
-    userId: '6ac16743e9474635a153b63f',
-    jobDescriptionAnalysisId: '6ac170725af0a1c190d1bb4f',
-    typeOfHistory: 'jobDescriptionAnalysis',
-    createdAt: '2026-10-04T02:59:00',
-    updatedAt: '2026-10-04T02:59:00',
-    __v: 0,
-  },
-  {
-    _id: '6ac16ff05af0a1c190d1bb49',
-    userId: '6ac16743e9474635a153b63f',
-    jobDescriptionAnalysisId: '6ac16ff05af0a1c190d1bb3a',
-    typeOfHistory: 'jobDescriptionAnalysis',
-    createdAt: '2026-10-03T21:13:20',
-    updatedAt: '2026-10-03T21:13:20',
-    __v: 0,
-  },
-  {
-    _id: '6ac16f905af0a1c190d1bb34',
-    userId: '6ac16743e9474635a153b63f',
-    interviewId: '6ac16f905af0a1c190d1bb25',
-    typeOfHistory: 'interview',
-    createdAt: '2026-10-02T01:28:00',
-    updatedAt: '2026-10-02T01:28:00',
-    __v: 0,
-  },
-  {
-    _id: '6ac16e3f1a8de6cb751e8528',
-    userId: '6ac16743e9474635a153b63f',
-    resumeId: '6ac16e3f6d63596166146205',
-    typeOfHistory: 'resume',
-    createdAt: '2026-09-28T14:10:00',
-    updatedAt: '2026-09-28T14:10:00',
-    __v: 0,
-  },
-  {
-    _id: '6ac174d4f5d45aa123abcd77',
-    userId: '6ac16743e9474635a153b63f',
-    resumeId: '6ac16e3f6d63596166146205',
-    typeOfHistory: 'resume',
-    createdAt: '2026-10-06T10:30:00',
-    updatedAt: '2026-10-06T10:30:00',
-    __v: 0,
-  },
-   {
-    _id: '6ac171755af0a1c190d1bb6a',
-    userId: '6ac16743e9474635a153b63f',
-    jobFinderId: '6ac171755af0a1c190d1bb5f',
-    typeOfHistory: 'jobFinder',
-    createdAt: '2026-10-05T16:15:00',
-    updatedAt: '2026-10-05T16:15:00',
-    __v: 0,
-  },
-  {
-    _id: '6ac170725af0a1c190d1bb59',
-    userId: '6ac16743e9474635a153b63f',
-    jobDescriptionAnalysisId: '6ac170725af0a1c190d1bb4f',
-    typeOfHistory: 'jobDescriptionAnalysis',
-    createdAt: '2026-10-04T02:59:00',
-    updatedAt: '2026-10-04T02:59:00',
-    __v: 0,
-  },
-  {
-    _id: '6ac16ff05af0a1c190d1bb49',
-    userId: '6ac16743e9474635a153b63f',
-    jobDescriptionAnalysisId: '6ac16ff05af0a1c190d1bb3a',
-    typeOfHistory: 'jobDescriptionAnalysis',
-    createdAt: '2026-10-03T21:13:20',
-    updatedAt: '2026-10-03T21:13:20',
-    __v: 0,
-  },
-  {
-    _id: '6ac16f905af0a1c190d1bb34',
-    userId: '6ac16743e9474635a153b63f',
-    interviewId: '6ac16f905af0a1c190d1bb25',
-    typeOfHistory: 'interview',
-    createdAt: '2026-10-02T01:28:00',
-    updatedAt: '2026-10-02T01:28:00',
-    __v: 0,
-  },
-  {
-    _id: '6ac170725af0a1c190d1bb59',
-    userId: '6ac16743e9474635a153b63f',
-    jobDescriptionAnalysisId: '6ac170725af0a1c190d1bb4f',
-    typeOfHistory: 'jobDescriptionAnalysis',
-    createdAt: '2026-10-04T02:59:00',
-    updatedAt: '2026-10-04T02:59:00',
-    __v: 0,
-  }
-];
 
 const formatDate = (isoString) => {
   if (!isoString) return '';
@@ -189,26 +79,20 @@ const getActivityConfig = (type) => {
 };
 
 export default function History() {
-  const [activities, setActivities] = useState(initialActivities);
-
-  const sortedActivities = useMemo(
-    () =>
-      [...activities].sort(
-        (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
-      ),
-    [activities]
-  );
+  const activities = useUserStore(state => state.activityHistory);
+  if (!activities) return null;
 
   return (
-    <div className="min-h-screen w-full bg-transparent px-3 py-8 pt-[7rem] sm:px-4 lg:px-6">
+    <div className="min-h-screen w-full bg-transparent px-3 pb-8 sm:px-4 lg:px-6">
       <div className="mx-auto w-full max-w-[1180px] font-sans">
-        <div className="space-y-3" style={{ marginTop: '2rem' }}>
-          {sortedActivities.length === 0 ? (
+        <PageHeading title="Old Activities" subtitle="View your past interviews, resume analysis, and score updates." />
+        <div className="space-y-3">
+          {activities.length === 0 ? (
             <div className="border-[3px] border-black bg-white p-8 text-center shadow-[4px_4px_0px_#000]">
               <p className="text-sm font-medium text-gray-500">No activities found.</p>
             </div>
           ) : (
-            sortedActivities.map((activity) => {
+            activities.map((activity) => {
               const config = getActivityConfig(activity.typeOfHistory);
               const formattedDate = formatDate(activity.createdAt);
 

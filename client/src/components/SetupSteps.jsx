@@ -3,7 +3,7 @@ import {
   ShieldAlert, Video, Volume2, Wifi,
 } from 'lucide-react'
 import BrutalistButton from './BrutalistButton.jsx'
-import Navbar from './Navbar.jsx'
+import PageHeading from './PageHeading.jsx'
 
 // The five device checks (the page uses this list for its progress count).
 export const steps = [
@@ -32,21 +32,21 @@ export default function SetupSteps({
 }) {
   return (
     <>
-      <Navbar
-        variant="page"
-        eyebrow="Pre-interview setup"
-        title="Set Up Permissions for Your AI Interview"
-        subtitle="To ensure a smooth and fair interview experience, please complete the following setup."
-        rightContent={(
-          <div className="border-2 border-black bg-white p-2.5 shadow-[3px_3px_0_#111]">
-            <div className="mb-2 flex items-center justify-between text-xs font-black"><span>Setup Progress</span><span aria-live="polite">{completed}/5</span></div>
-            <div role="progressbar" aria-label="Setup progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow={completed} className="grid grid-cols-5 gap-1">
-              {steps.map((step, index) => <span key={step.id} className={`h-2.5 border border-black ${index < completed ? 'bg-[#5fdc98]' : 'bg-[#eee9df]'}`} />)}
-            </div>
-            <p className="mt-1 text-right text-[0.65rem] font-bold">{Math.round(completed / 5 * 100)}% complete</p>
+      <div className="flex flex-col gap-2 pb-3 lg:flex-row lg:items-center lg:justify-between lg:gap-5">
+        <PageHeading
+          className="lg:flex-1"
+          eyebrow="Pre-interview setup"
+          title="Set Up Permissions for Your AI Interview"
+          subtitle="To ensure a smooth and fair interview experience, please complete the following setup."
+        />
+        <div className="w-full shrink-0 border-2 border-black bg-white p-2.5 shadow-[3px_3px_0_#111] lg:w-60">
+          <div className="mb-2 flex items-center justify-between text-xs font-black"><span>Setup Progress</span><span aria-live="polite">{completed}/5</span></div>
+          <div role="progressbar" aria-label="Setup progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow={completed} className="grid grid-cols-5 gap-1">
+            {steps.map((step, index) => <span key={step.id} className={`h-2.5 border border-black ${index < completed ? 'bg-[#5fdc98]' : 'bg-[#eee9df]'}`} />)}
           </div>
-        )}
-      />
+          <p className="mt-1 text-right text-[0.65rem] font-bold">{Math.round(completed / 5 * 100)}% complete</p>
+        </div>
+      </div>
 
       <div className="mt-3 space-y-2.5">
         {steps.map(({ id, title, description, action, Icon }, index) => {

@@ -1,7 +1,9 @@
 // src/context/AuthContext.jsx
 import { createContext, useContext, useEffect, useState } from "react";
-import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
+import { onAuthStateChanged, signInWithPopup } from "firebase/auth";
 import { auth, Provider, githubProvider } from "../lib/firebase";
+
+import useUserStore from "../stores/userStore.js";
 
 const AuthCtx = createContext(null);
 
@@ -21,17 +23,19 @@ export function AuthProvider({ children }) {
   // Google Login
   const googleSignIn = async () => {
     const result = await signInWithPopup(auth, Provider);
+    useUserStore.getState().sessionChanged();
     return result;
   };
 
   // GitHub Login
   const githubSignIn = async () => {
     const result = await signInWithPopup(auth, githubProvider);
+    useUserStore.getState().sessionChanged();
     return result;
   };
 
   // Logout
-  const logout = () => signOut(auth);
+  const logout = useUserStore((state) => state.logout);
 
   return (
     <AuthCtx.Provider

@@ -2,6 +2,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import './index.css'
+import { hasAccountData, requireUser } from './components/ProtectedRoute.js'
+import useUserStore, { sessionChanges } from './stores/userStore.js'
+import AccountSkeleton, { PendingAccountLayout } from './components/AccountSkeleton.jsx'
 import App from './App.jsx'
 import { AuthProvider } from './contexts/AuthContext.jsx'
 import LoginPage from './pages/LoginPage.jsx'
@@ -16,7 +19,7 @@ import InterviewPage from './pages/InterviewPage.jsx'
 import JobFinder from './pages/JobFinder.jsx'
 import JobDescription from './pages/JobDescription.jsx'
 
-const router = createBrowserRouter([
+const routes = [
   {
     path: "/login",
     element: <LoginPage />,
@@ -26,49 +29,38 @@ const router = createBrowserRouter([
     element: <SignUpPage />,
   },
   {
-    path: "/forgotPassword",
-    element: <ForgotPassword />,
-  },
-  {
-    path: "/ResumeUpload",
-    element: <ResumeUpload />,
-  },
-  {
-    path: "/",
-    // errorElement: <Error />,
-    element: <App />,
+    id: 'account',
+    loader: requireUser,
+    hydrateFallbackElement: <AccountSkeleton />,
+    shouldRevalidate: ({ nextUrl }) => !hasAccountData(nextUrl.pathname),
     children: [
+      { path: '/forgotPassword', element: <ForgotPassword /> },
+      
       {
-        path: "/",
-        element: <Dashboard />,
+        path: '/',
+        element: <App />,
+        children: [
+          { index: true, element: <Dashboard /> },
+          { path: 'jobFinder', element: <JobFinder /> },
+          { path: 'history', element: <History /> },
+          { path: 'jdAnalysis', element: <JDAnalysis /> },
+          { path: 'jobDescription', element: <JobDescription /> },
+          { path: 'profile', element: <ProfilePage /> },
+          { path: 'interview', element: <InterviewPage /> },
+          { path: 'resumeUpload', element: <ResumeUpload /> },
+        ],
       },
-      {
-        path: "/jobFinder",
-        element: <JobFinder />,
-      },
-      {
-        path: "/history",
-        element: <History />,
-      },
-      {
-        path: "/jdAnalysis",
-        element: <JDAnalysis />,
-      },
-      {
-        path: "/jobDescription",
-        element: <JobDescription />,
-      },
-      {
-        path: "/profile",
-        element: <ProfilePage />,
-      },
-      {
-        path: "/interview",
-        element: <InterviewPage />,
-      }
-    ]
-  }
-])
+    ],
+  },
+]
+
+const router = createBrowserRouter([{ element: <PendingAccountLayout />, children: routes }])
+
+// Cookies and Firebase sign-ins are shared across tabs. Discard data from the previous identity.
+sessionChanges?.addEventListener('message', () => {
+  useUserStore.getState().clearSession()
+  if (router.state.matches.some(match => match.route.id === 'account')) window.location.reload()
+})
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

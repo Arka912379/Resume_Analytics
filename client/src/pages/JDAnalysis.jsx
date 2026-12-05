@@ -1,3 +1,4 @@
+import PageHeading from '../components/PageHeading.jsx'
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import AnalysisSummaryCard from '../components/AnalysisSummaryCard.jsx'
@@ -23,8 +24,6 @@ import WhatsWorkingWell from '../components/WorkingWell.jsx'
 //   navigate('/job-description/analysis', { state: { analysis } })
 // With neither, the sample below is shown after Analyze.
 //
-// The "JOB DESCRIPTION ANALYSIS" heading, bell and user chip come from the
-// existing fixed <Navbar />, so this file only draws the content below them.
 // ===========================================================================
 
 const FIRST_PAGE_ROUTE = '/jobDescription'
@@ -133,11 +132,11 @@ function Decorations() {
     <>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-[230px] top-[84px] hidden h-[57px] w-[133px] bg-[radial-gradient(circle,#111_1.6px,transparent_2px)] [background-size:19px_19px] xl:block"
+        className="pointer-events-none absolute right-10 top-4 hidden h-[57px] w-[133px] bg-[radial-gradient(circle,#111_1.6px,transparent_2px)] [background-size:19px_19px] xl:block"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-0 top-[163px] hidden h-[129px] w-[52px] bg-[#b290ff] xl:block"
+        className="pointer-events-none absolute right-0 top-24 hidden h-[129px] w-[52px] bg-[#b290ff] xl:block"
       />
     </>
   )
@@ -153,8 +152,9 @@ export default function JobDescriptionAnalysis({ analysis, firstPageRoute = FIRS
   const data = { ...sampleAnalysis, ...(incoming || {}) }
 
   return (
-    <div className="relative isolate flex min-h-screen w-full min-w-0 flex-1 flex-col overflow-hidden bg-[#f7f7f7] px-4 pb-8 pt-36 text-[#111] sm:px-6 lg:h-screen lg:min-h-[720px] lg:pb-8 lg:pr-8 lg:pt-[160px]">
+    <div className="relative isolate flex min-h-screen w-full min-w-0 flex-1 flex-col overflow-hidden bg-[#f7f7f7] px-4 pb-8 text-[#111] sm:px-6 lg:pr-8">
       <Decorations />
+      <PageHeading title="Job Description Analysis" subtitle="Get detailed insights on your resume and make it stronger." className="xl:pr-44" />
 
       <div className="relative z-10 flex flex-col gap-6 lg:min-h-0 lg:flex-1">
         <Reveal className="shrink-0">

@@ -1,11 +1,12 @@
 import { ArrowRight, Mail } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import BrutalistButton from './BrutalistButton.jsx'
 import GoogleButton from './GoogleButton.jsx'
 import InputField from './InputField.jsx'
 import PasswordField from './PasswordField.jsx'
 import { useAuth } from '../contexts/AuthContext.jsx'
+import useUserStore from '../stores/userStore.js'
 
 const initialValues = {
   email: '',
@@ -25,15 +26,17 @@ function validate(values) {
 
   if (!values.password) {
     errors.password = 'Password is required.'
-  } else if (values.password.length < 6) {
-    errors.password = 'Password must be at least 6 characters.'
   }
 
   return errors
 }
 
 export default function LoginForm() {
-    const { user, googleSignIn, githubSignIn, setLocaluser } = useAuth();
+  const { googleSignIn } = useAuth()
+  const login = useUserStore((state) => state.login)
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const [busy, setBusy] = useState(false)
   const [values, setValues] = useState(initialValues)
   const [touched, setTouched] = useState({
     email: false,
@@ -67,20 +70,24 @@ export default function LoginForm() {
       [name]: true,
     }))
   }
-const  handlegoolebtnclick=async()=>{
-   const data = await googleSignIn();
-      console.log(data.user.email)
-}
+  const signIn = async (action) => {
+    if (busy) return
+    setBusy(true)
+    setStatusMessage('')
+    try {
+      await action()
+      await navigate('/', { replace: true })
+    } catch (error) {
+      setStatusMessage(error.response?.data?.message || error.message || 'Unable to sign in. Please try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const handleSubmit = (event) => {
     event.preventDefault()
     setAttemptedSubmit(true)
-
-    if (Object.keys(errors).length > 0) {
-      setStatusMessage('')
-      return
-    }
-
-    setStatusMessage('Form validated. Connect this page to your auth flow next.')
+    if (Object.keys(errors).length === 0) signIn(() => login(values.email.trim(), values.password))
   }
 
   const handlePlaceholderAction = (message) => (event) => {
@@ -138,8 +145,8 @@ const  handlegoolebtnclick=async()=>{
           </a>
         </div>
 
-        <BrutalistButton type="submit" variant="primary">
-          <span>LOG IN</span>
+        <BrutalistButton disabled={busy} type="submit" variant="primary">
+          <span>{busy ? 'Signing in...' : 'LOG IN'}</span>
           <ArrowRight size={32} aria-hidden="true" />
         </BrutalistButton>
 
@@ -151,7 +158,7 @@ const  handlegoolebtnclick=async()=>{
           <span className="h-[2px] flex-1 bg-[rgba(17,17,17,0.55)]" />
         </div>
 
-       <button onClick={handlegoolebtnclick}><GoogleButton text="Continue with Google" /></button> 
+        <GoogleButton disabled={busy} onClick={() => signIn(googleSignIn)} text="Continue with Google" />
 
         <p className="mt-3 text-center text-[0.88rem] max-[720px]:mt-[11px] max-[720px]:text-[0.86rem] max-[560px]:mt-[9px] max-[560px]:text-[0.8rem]">
           Don&apos;t have an account?{' '}
@@ -167,7 +174,11 @@ const  handlegoolebtnclick=async()=>{
           className="mt-2.5 min-h-[1.5em] text-center text-[0.86rem] font-bold text-[#111] max-[720px]:mt-2 max-[720px]:text-[0.8rem] max-[560px]:mt-1.5 max-[560px]:text-[0.75rem]"
           aria-live="polite"
         >
-          {statusMessage}
+          {statusMessage || ({
+            'existing-account': 'This email already has an account. Log in to continue.',
+            'missing-profile': 'This email has no profile yet. Sign up to create one.',
+            unavailable: 'Unable to load your account details. Please try again.',
+          })[searchParams.get('session')]}
         </p>
       </form>
     </>

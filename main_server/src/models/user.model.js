@@ -11,21 +11,11 @@ const userSchema = new mongoose.Schema({
         trim: true
 
     },
-    userBio: {
-        type: String,
-        required: true,
-    },
-    gender:{
-        type:String,
-        enum:['Male','Female'],
-        required: true,
-        
-    },
-    dob:{
-        type:Date,
-        required:true
-
-    },
+    userBio: String,
+    needsResumeUpload: Boolean,
+    mobile: String,
+    gender: { type: String, enum: ['Male', 'Female', 'Other', 'Prefer not to say'] },
+    dob: Date,
     imageUrl: {
         type: String,
         required: true,
@@ -41,6 +31,10 @@ const userSchema = new mongoose.Schema({
     }
 
 }, { timestamps: true })
+
+// Apply the same email comparison to existing mixed-case addresses and new accounts.
+export const emailCollation = { locale: "en", strength: 2 };
+userSchema.index({ email: 1 }, { unique: true, collation: emailCollation });
 
 const User = mongoose.model("User", userSchema);
 export default User;
