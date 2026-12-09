@@ -4,6 +4,8 @@ import api from "../api/api.js";
 import { auth } from "../lib/firebase.js";
 import { getActivityHistory, getDashboardMetrics } from "../services/dashboardApi.js";
 import useResumeStore from "./resumeStore.js";
+import useJobFinderStore from "./jobFinderStore.js";
+import useJobDescriptionAnalysisStore from "./jobDiscriptionAnalysisStore.js";
 
 // Requests live for the account session, so two navigations can await the same read.
 let session = new AbortController();
@@ -51,6 +53,8 @@ const useUserStore = create((set, get) => ({
         session = new AbortController();
         pending.clear();
         useResumeStore.getState().reset();
+        useJobFinderStore.getState().reset();
+        useJobDescriptionAnalysisStore.getState().reset();
         set({
             userAllData: null, dashboardMetrics: null, activityHistory: null,
             isAuthenticated: false, strikeDay: 0, streakValidUntil: 0, refId: null, registrationToken: null,

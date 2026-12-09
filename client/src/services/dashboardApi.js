@@ -13,6 +13,18 @@ export async function getActivityHistory(signal) {
   return data.data
 }
 
+export async function getSavedJobAnalysis(historyId, signal) {
+  const { data } = await api.get('/api/v1/history/getHistoryDataById/' + encodeURIComponent(historyId), {
+    params: { typeOfHistory: 'jobDescriptionAnalysis' }, signal, timeout: 15000,
+  })
+  const record = data.data
+  if (record?._id !== historyId || record.typeOfHistory !== 'jobDescriptionAnalysis' ||
+      !Number.isFinite(record.jobDescriptionAnalysis?.matchScore)) {
+    throw new Error('This history entry has no saved job description analysis.')
+  }
+  return record.jobDescriptionAnalysis
+}
+
 async function getMetric(endpoint, field, signal) {
   const { data } = await api.get('/api/v1/dashboard/' + endpoint, { signal, timeout: 15000 })
   const value = data.data?.[field]

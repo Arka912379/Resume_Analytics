@@ -24,10 +24,7 @@ const findJobsForUser = asyncHandler(async (req, res) => {
     }).sort({ createdAt: -1 });
  
     if (alreadyRanToday) {
-        throw new ApiError(
-            429,
-            'You can only use the job finder once per day. Please try again tomorrow.'
-        );
+        return res.status(200).json(new ApiResponse(200, alreadyRanToday, 'Daily job recommendations'));
     }
  
     const resume = await Resume.findOne({ userId }).sort({ createdAt: -1 });

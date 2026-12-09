@@ -1,109 +1,15 @@
 import PageHeading from '../components/PageHeading.jsx'
 import { useEffect, useState } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import AnalysisSummaryCard from '../components/AnalysisSummaryCard.jsx'
 import AreasToImprove from '../components/AreasToImprove.jsx'
 import Suggestions from '../components/Suggestions.jsx'
 import WhatsWorkingWell from '../components/WorkingWell.jsx'
 
-// ===========================================================================
-// JobDescriptionAnalysis.jsx - the second page ("JOB DESCRIPTION ANALYSIS").
-// It only composes the boxes; each box is its own component:
-//   AnalysisSummaryCard  - score ring, company + role, message
-//   AreasToImprove       - pink box
-//   WhatsWorkingWell     - mint box
-//   Suggestions          - yellow box
-// (AreasToImprove / WhatsWorkingWell / Suggestions share InsightPanel.jsx)
-//
-// It opens only after the first page's Analyze button (router state
-// `jobDescription`). If someone lands here directly (typed address, old link),
-// they are sent to the first page instead, so the order is always
-// Job Description -> Analyze -> Job Description Analysis.
-//
-// Data: pass an `analysis` prop, or navigate here with router state
-//   navigate('/job-description/analysis', { state: { analysis } })
-// With neither, the sample below is shown after Analyze.
-//
-// ===========================================================================
+import useUserStore from '../stores/userStore.js'
+import { getSavedJobAnalysis } from '../services/dashboardApi.js'
 
 const FIRST_PAGE_ROUTE = '/jobDescription'
-
-// ---------------------------------------------------------------------------
-// Page content (sample data, edit freely).
-// Each item may have an optional `detail`: when present the row opens to show
-// it on click. Without `detail` the row is plain.
-// ---------------------------------------------------------------------------
-const sampleAnalysis = {
-  matchScore: 72,
-  company: 'Amazon',
-  role: 'Programmer Analyst Intern',
-  summary:
-    'Your resume shows relevant skills and experience. Address the suggested improvements to further increase your chances of landing interviews.',
-  improvements: [
-    {
-      title: 'Missing Quantifiable Results',
-      description: 'Add measurable achievements (e.g., \u201cImproved performance by 30%\u201d).',
-      detail:
-        'Recruiters scan for numbers. Rewrite bullet points so each one shows what you did and the result, such as users reached, time saved or percentage improved.',
-    },
-    {
-      title: 'Lack of Relevant Keywords',
-      description: 'Include industry-relevant keywords (e.g., React, Node.js, AWS).',
-      detail:
-        'Compare the job description with your resume and add the exact skills and tools it names, as long as you really have them.',
-    },
-    {
-      title: 'Inconsistent Formatting',
-      description: 'Use a consistent font, spacing, and date format throughout.',
-      detail:
-        'Use one font, one date format (for example Jan 2024 - Mar 2025) and equal spacing between sections so the resume looks consistent.',
-    },
-  ],
-  strengths: [
-    {
-      title: 'Clear Work Experience',
-      description: 'Your roles and responsibilities are well-described.',
-      detail: 'Keep describing each role with clear actions and outcomes.',
-    },
-    {
-      title: 'Relevant Technical Skills',
-      description: 'Good mix of technical skills aligned with your target roles.',
-      detail: 'Keep your skills section grouped by area and up to date.',
-    },
-    {
-      title: 'Education Details',
-      description: 'Your educational background is clearly presented.',
-      detail: 'Keep school, degree and dates easy to find.',
-    },
-    {
-      title: 'Clean and Professional Layout',
-      description: 'Overall structure is easy to read.',
-      detail: 'Keep the current structure and spacing; it reads well.',
-    },
-  ],
-  suggestions: [
-    {
-      title: 'Add a Strong Summary',
-      description: 'Include a brief professional summary highlighting your key strengths.',
-      detail: 'Add 2-3 lines at the top covering your role, your strongest skills and what you are aiming for.',
-    },
-    {
-      title: 'Showcase Projects',
-      description: 'Add relevant personal or academic projects with links (e.g., GitHub).',
-      detail: 'List 2-3 projects with what you built, the tools used and a link to the code or demo.',
-    },
-    {
-      title: 'Tailor for Each Job',
-      description: 'Customize your resume for each job application using relevant keywords.',
-      detail: 'Change the summary and top skills to echo the wording of each job description.',
-    },
-    {
-      title: 'Include Certifications',
-      description: 'Add relevant certifications to boost credibility (e.g., AWS, Google, Microsoft).',
-      detail: 'List certifications with the issuer and year, and put the most relevant ones first.',
-    },
-  ],
-}
 
 // fade + slide-up used when the page opens, staggered with `delay` (ms)
 function Reveal({ delay = 0, className = '', children }) {
@@ -142,42 +48,94 @@ function Decorations() {
   )
 }
 
+function AnalysisResults({ data }) {
+  return (
+    <div className="relative z-10 flex flex-col gap-6 lg:min-h-0 lg:flex-1">
+      <Reveal className="shrink-0">
+        <AnalysisSummaryCard
+          matchScore={data.matchScore}
+          company={data.company || 'Company unspecified'}
+          role={data.title || data.role || 'Role unspecified'}
+          summary={data.summary || 'No summary provided.'}
+        />
+      </Reveal>
+
+      <Reveal
+        delay={120}
+        className="grid gap-6 lg:min-h-0 lg:flex-[313_1_0%] lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]"
+      >
+        <AreasToImprove items={data.missingKeywords ?? data.improvements} />
+        <WhatsWorkingWell items={data.matchedKeywords ?? data.strengths} />
+      </Reveal>
+
+      <Reveal delay={240} className="flex min-h-0 flex-col lg:flex-[220_1_0%]">
+        <Suggestions items={data.suggestions} className="flex-1" />
+      </Reveal>
+    </div>
+  )
+}
+
+function SavedAnalysis({ historyId }) {
+  const [analysis, setAnalysis] = useState(null)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getSavedJobAnalysis(historyId, controller.signal).then(result => {
+      if (!controller.signal.aborted) setAnalysis(result)
+    }).catch(problem => {
+      if (!controller.signal.aborted) {
+        setError(problem.response?.data?.message || problem.message || 'Could not load this analysis.')
+      }
+    })
+    return () => controller.abort()
+  }, [historyId, attempt])
+
+  if (analysis) return <AnalysisResults data={analysis} />
+  if (error) {
+    return (
+      <div className="relative border-2 border-black bg-white p-5 shadow-[6px_6px_0_#111]">
+        <p role="alert" className="font-bold">{error}</p>
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          <button type="button" className="border-2 border-black bg-[#ffe74a] px-3 py-2 font-bold"
+            onClick={() => { setError(''); setAttempt(value => value + 1) }}>
+            Try again
+          </button>
+          <Link to="/history" className="font-bold underline">Back to history</Link>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div role="status" className="relative">
+      <span className="sr-only">Loading saved job description analysis.</span>
+      <div aria-hidden="true" className="grid gap-6 motion-safe:animate-pulse lg:grid-cols-2">
+        <div className="h-40 border-2 border-black bg-[#e6deff] shadow-[6px_6px_0_#111] lg:col-span-2" />
+        <div className="h-52 border-2 border-black bg-[#ffe6ec] shadow-[6px_6px_0_#111]" />
+        <div className="h-52 border-2 border-black bg-[#e4faf1] shadow-[6px_6px_0_#111]" />
+        <div className="h-36 border-2 border-black bg-[#fff6d6] shadow-[6px_6px_0_#111] lg:col-span-2" />
+      </div>
+    </div>
+  )
+}
+
 export default function JobDescriptionAnalysis({ analysis, firstPageRoute = FIRST_PAGE_ROUTE }) {
+  const { historyId } = useParams()
   const location = useLocation()
-  const incoming = analysis || location.state?.analysis
-  const cameFromAnalyze = Boolean(incoming || location.state?.jobDescription)
-
-  if (!cameFromAnalyze) return <Navigate to={firstPageRoute} replace />
-
-  const data = { ...sampleAnalysis, ...(incoming || {}) }
+  const userId = useUserStore(state => state.userAllData?._id)
+  const data = analysis || location.state?.analysis
+  if (!historyId && (!data || (!analysis && data.userId !== userId) || !Number.isFinite(data.matchScore))) {
+    return <Navigate to={firstPageRoute} replace />
+  }
 
   return (
     <div className="relative isolate flex min-h-screen w-full min-w-0 flex-1 flex-col overflow-hidden bg-[#f7f7f7] px-4 pb-8 text-[#111] sm:px-6 lg:pr-8">
       <Decorations />
       <PageHeading title="Job Description Analysis" subtitle="Get detailed insights on your resume and make it stronger." className="xl:pr-44" />
-
-      <div className="relative z-10 flex flex-col gap-6 lg:min-h-0 lg:flex-1">
-        <Reveal className="shrink-0">
-          <AnalysisSummaryCard
-            matchScore={data.matchScore}
-            company={data.company}
-            role={data.role}
-            summary={data.summary}
-          />
-        </Reveal>
-
-        <Reveal
-          delay={120}
-          className="grid gap-6 lg:min-h-0 lg:flex-[313_1_0%] lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]"
-        >
-          <AreasToImprove items={data.improvements} />
-          <WhatsWorkingWell items={data.strengths} />
-        </Reveal>
-
-        <Reveal delay={240} className="flex min-h-0 flex-col lg:flex-[220_1_0%]">
-          <Suggestions items={data.suggestions} className="flex-1" />
-        </Reveal>
-      </div>
+      {historyId
+        ? <SavedAnalysis key={`${userId}-${historyId}`} historyId={historyId} />
+        : <AnalysisResults data={data} />}
     </div>
   )
 }

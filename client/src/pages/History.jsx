@@ -1,4 +1,5 @@
 import PageHeading from '../components/PageHeading.jsx'
+import { Link } from 'react-router-dom';
 import useUserStore from '../stores/userStore.js';
 import {
   Check,
@@ -95,13 +96,14 @@ export default function History() {
             activities.map((activity) => {
               const config = getActivityConfig(activity.typeOfHistory);
               const formattedDate = formatDate(activity.createdAt);
+              const canViewAnalysis = activity.typeOfHistory === 'jobDescriptionAnalysis' && activity._id;
 
               return (
                 <div
                   key={activity._id}
-                  className="group relative flex items-center justify-between overflow-hidden border-[3px] border-black bg-white shadow-[4px_4px_0px_#000] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_#000]"
+                  className={`group relative flex items-center justify-between overflow-hidden border-[3px] border-black bg-white shadow-[4px_4px_0px_#000] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_#000] ${canViewAnalysis ? 'flex-wrap gap-y-2' : ''}`}
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-3.5 pl-4 py-3 pr-2">
+                  <div className={`flex min-w-0 flex-1 items-center gap-3.5 pl-4 py-3 pr-2 ${canViewAnalysis ? 'basis-full lg:basis-0' : ''}`}>
                     <div
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[3px] border-black ${config.iconBg} shadow-[2px_2px_0px_#000]`}
                     >
@@ -114,6 +116,15 @@ export default function History() {
                       </h3>
                     </div>
                   </div>
+
+                  {canViewAnalysis && (
+                    <Link
+                      to={`/jobDescription/history/${encodeURIComponent(activity._id)}`}
+                      className="mx-3 mb-2 inline-flex items-center border-2 border-black bg-[#ffe74a] px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0_#111] focus-visible:outline-2 focus-visible:outline-offset-2 lg:mb-0"
+                    >
+                      Check analysis
+                    </Link>
+                  )}
 
                   <div className="relative flex shrink-0 items-stretch self-stretch">
                     <div

@@ -3,26 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 
-// ===========================================================================
-// JobDescription.jsx - the first page ("JOB DESCRIPTION"), one file,
-// React + Tailwind, front end only.
-//
-// Flow:  paste text -> ANALYZE -> the button fills up ("Analyzing...") ->
-//        the page fades out -> the analysis page opens and fades in.
-//
-// Routes - the sidebar item "Job Description Analysis" must link to the FIRST page
-// (path: '/job-description'), so clicking it always opens this page first:
-//   <Route path="/job-description" element={<JobDescription />} />
-//   <Route path="/job-description/analysis" element={<JobDescriptionAnalysis />} />
-// The pasted text is passed to the analysis page in router state as
-// `location.state.jobDescription`. Change RESULT_ROUTE (or pass `resultRoute`)
-// if your second page lives at another path.
-//
-// ===========================================================================
+import useJobDescriptionAnalysisStore from '../stores/jobDiscriptionAnalysisStore.js'
+import useUserStore from '../stores/userStore.js'
 
-const RESULT_ROUTE = '/JDAnalysis'
-const ANALYZE_MS = 2200 // how long the Analyze button "works"
-const LEAVE_MS = 350 // fade-out before the next page opens
+const RESULT_ROUTE = '/jdAnalysis'
 
 // squares, circle, dot grids and lavender staircase from the reference (wide screens only)
 function Decorations() {
@@ -55,21 +39,14 @@ function Decorations() {
 export default function JobDescription({ resultRoute = RESULT_ROUTE }) {
   const navigate = useNavigate()
   const textareaRef = useRef(null)
-  const timers = useRef([])
-
+  const { loading: busy, error: requestError, analyzeJobDescription, reset } = useJobDescriptionAnalysisStore()
   const [text, setText] = useState('')
-  const [error, setError] = useState('')
-  const [phase, setPhase] = useState('idle') // idle -> analyzing -> leaving
-  const [filling, setFilling] = useState(false)
+  const [inputError, setError] = useState('')
+  const error = inputError || requestError
 
-  const busy = phase !== 'idle'
+  useEffect(() => reset, [reset])
 
-  useEffect(() => {
-    const list = timers.current
-    return () => list.forEach(clearTimeout)
-  }, [])
-
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
     if (busy) return
 
@@ -80,33 +57,33 @@ export default function JobDescription({ resultRoute = RESULT_ROUTE }) {
     }
 
     setError('')
-    setPhase('analyzing')
-    timers.current.push(setTimeout(() => setFilling(true), 30))
-    timers.current.push(setTimeout(() => setPhase('leaving'), ANALYZE_MS))
-    timers.current.push(
-      setTimeout(() => navigate(resultRoute, { state: { jobDescription: text.trim() } }), ANALYZE_MS + LEAVE_MS)
-    )
+    const result = await analyzeJobDescription(text.trim())
+    if (result) {
+      const { userId, matchScore, title, company, summary, missingKeywords, matchedKeywords, suggestions } = result
+      if (useUserStore.getState().userAllData?._id === userId) {
+        useUserStore.setState({ activityHistory: null })
+      }
+      navigate(resultRoute, { state: { analysis: {
+        userId, matchScore, title, company, summary, missingKeywords, matchedKeywords, suggestions,
+      } } })
+    }
   }
 
   return (
     <div className="relative isolate w-full min-w-0 overflow-x-clip bg-[#f7f7f7] text-[#111]">
-      <div
-        className={`relative flex min-h-[calc(100dvh-3.5rem)] flex-col px-4 pb-8 transition-[opacity,transform] duration-300 ease-in motion-reduce:transition-none sm:px-6 lg:px-[clamp(2rem,6vw,6.5rem)] lg:pb-[clamp(2rem,24vh,15rem)] ${
-          phase === 'leaving' ? '-translate-y-3 opacity-0' : 'translate-y-0 opacity-100'
-        }`}
-      >
+      <div className="relative flex min-h-[calc(100dvh-3.5rem)] flex-col px-4 pb-8 sm:px-6 lg:px-[clamp(2rem,6vw,6.5rem)] lg:pb-[clamp(2rem,24vh,15rem)]">
         <Decorations />
         <PageHeading title="Job Description" subtitle="Get detailed insights on your resume and make it stronger." className="mx-auto w-full max-w-[1200px]" />
 
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-col gap-9 lg:min-h-0 lg:flex-1"
+          className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-col lg:min-h-0 lg:flex-1"
         >
           {/* paste box */}
           <div
             className={`relative flex min-h-[16rem] flex-1 border-[3px] bg-white shadow-[12px_12px_0_#111] focus-within:ring-4 focus-within:ring-[#b290ff]/60 ${
-              error ? 'border-red-600' : 'border-[#111]'
+              inputError ? 'border-red-600' : 'border-[#111]'
             }`}
           >
             <label htmlFor="job-description" className="sr-only">
@@ -117,39 +94,16 @@ export default function JobDescription({ resultRoute = RESULT_ROUTE }) {
               ref={textareaRef}
               value={text}
               readOnly={busy}
-              aria-invalid={Boolean(error)}
-              aria-describedby={error ? 'job-description-error' : undefined}
+              aria-invalid={Boolean(inputError)}
+              aria-describedby={inputError ? 'job-description-error' : undefined}
               placeholder="Paste the job description here..."
               onChange={(event) => {
                 setText(event.target.value)
-                if (error) setError('')
+                if (inputError) setError('')
+                if (requestError) reset()
               }}
-              className="h-full w-full resize-none bg-transparent px-5 py-4 text-lg leading-relaxed text-[#111] outline-none placeholder:text-[#8c88aa] read-only:opacity-70 lg:text-[clamp(1.1rem,1.4vw,1.4rem)]"
+              className="min-w-0 flex-1 self-stretch resize-none overflow-y-auto bg-transparent px-5 py-4 text-lg leading-relaxed text-[#111] outline-none placeholder:text-[#8c88aa] read-only:opacity-70 lg:text-[clamp(1.1rem,1.4vw,1.4rem)]"
             />
-
-            {/* decorative resize mark from the reference */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 28 28"
-              fill="none"
-              stroke="#111"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-              className="pointer-events-none absolute bottom-3 right-4 h-7 w-7"
-            >
-              <path d="M5 25 L25 5" />
-              <path d="M14 25 L25 14" />
-            </svg>
-
-            {error && (
-              <p
-                id="job-description-error"
-                role="alert"
-                className="absolute bottom-3 left-5 text-sm font-bold text-red-600"
-              >
-                {error}
-              </p>
-            )}
 
             {/* small squares beside the box (wide screens) */}
             <span
@@ -162,18 +116,19 @@ export default function JobDescription({ resultRoute = RESULT_ROUTE }) {
             />
           </div>
 
+          {error && (
+            <p id="job-description-error" role="alert" className="mt-5 text-sm font-bold text-red-700">
+              {error}
+            </p>
+          )}
+
           {/* analyze button */}
           <button
             type="submit"
             disabled={busy}
             aria-busy={busy}
-            className="relative flex w-full shrink-0 items-center justify-center overflow-hidden border-[3px] border-[#111] bg-[#5fdc98] py-5 text-2xl font-extrabold uppercase leading-none tracking-tight text-[#111] shadow-[12px_12px_0_#111] transition-[transform,box-shadow] duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black/40 enabled:hover:-translate-x-0.5 enabled:hover:-translate-y-0.5 enabled:hover:shadow-[14px_14px_0_#111] enabled:active:translate-x-[3px] enabled:active:translate-y-[3px] enabled:active:shadow-[6px_6px_0_#111] disabled:cursor-wait sm:py-6 lg:text-[clamp(1.5rem,2vw,2rem)]"
+            className="relative mt-9 flex w-full shrink-0 items-center justify-center overflow-hidden border-[3px] border-[#111] bg-[#5fdc98] py-5 text-2xl font-extrabold uppercase leading-none tracking-tight text-[#111] shadow-[12px_12px_0_#111] transition-[transform,box-shadow] duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black/40 enabled:hover:-translate-x-0.5 enabled:hover:-translate-y-0.5 enabled:hover:shadow-[14px_14px_0_#111] enabled:active:translate-x-[3px] enabled:active:translate-y-[3px] enabled:active:shadow-[6px_6px_0_#111] disabled:cursor-wait sm:py-6 lg:text-[clamp(1.5rem,2vw,2rem)]"
           >
-            <span
-              aria-hidden="true"
-              className="absolute inset-y-0 left-0 bg-[#3fbf7c] transition-[width] duration-[2200ms] ease-in-out motion-reduce:transition-none"
-              style={{ width: filling ? '100%' : '0%' }}
-            />
             <span className="relative text-2xl font-black uppercase leading-none tracking-tight lg:text-[clamp(1.5rem,2vw,2rem)]">
               {busy ? 'Analyzing...' : 'Analyze'}
             </span>

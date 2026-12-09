@@ -45,6 +45,7 @@ const routes = [
           { path: 'history', element: <History /> },
           { path: 'jdAnalysis', element: <JDAnalysis /> },
           { path: 'jobDescription', element: <JobDescription /> },
+          { path: 'jobDescription/history/:historyId', element: <JDAnalysis /> },
           { path: 'profile', element: <ProfilePage /> },
           { path: 'interview', element: <InterviewPage /> },
           { path: 'resumeUpload', element: <ResumeUpload /> },
