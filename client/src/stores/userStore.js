@@ -12,9 +12,9 @@ export const sessionChanges = typeof window !== "undefined" && "BroadcastChannel
     ? new BroadcastChannel("resume-analytic-session")
     : null;
 
-function loadOnce(key, read) {
+function loadOnce(key, read, useCached = true) {
     const cached = useUserStore.getState()[key];
-    if (cached !== null) return Promise.resolve(cached);
+    if (useCached && cached !== null) return Promise.resolve(cached);
     if (pending.has(key)) return pending.get(key);
 
     const { signal } = session;
@@ -37,6 +37,7 @@ const useUserStore = create((set, get) => ({
     dashboardMetrics: null,
     activityHistory: null,
     strikeDay: 0,
+    streakValidUntil: 0,
     isAuthenticated: false,
     isLoading: false,
     error: null,
@@ -52,7 +53,7 @@ const useUserStore = create((set, get) => ({
         useResumeStore.getState().reset();
         set({
             userAllData: null, dashboardMetrics: null, activityHistory: null,
-            isAuthenticated: false, strikeDay: 0, refId: null, registrationToken: null,
+            isAuthenticated: false, strikeDay: 0, streakValidUntil: 0, refId: null, registrationToken: null,
             forgetUserData: null, forgetPasswordProcess: null, error: null,
         });
     },
@@ -81,10 +82,15 @@ const useUserStore = create((set, get) => ({
         await auth.authStateReady();
         signal.throwIfAborted();
         const { data } = await api.get("/api/v1/auth/getuser", { signal, timeout: 15000 });
-        const { userData, strikeday } = data.data;
+        const { userData, strikeday, streakValidUntil } = data.data;
         if (!userData?._id) throw new Error("Unable to load your profile.");
-        return { userAllData: userData, strikeDay: strikeday, isAuthenticated: true };
+        return { userAllData: userData, strikeDay: strikeday, streakValidUntil, isAuthenticated: true };
     }),
+
+    refreshStreak: () => loadOnce("strikeDay", async (signal) => {
+        const { data } = await api.get("/api/v1/dashboard/strike-count-update", { signal, timeout: 15000 });
+        return { strikeDay: data.data, streakValidUntil: data.streakValidUntil };
+    }, Date.now() < get().streakValidUntil),
 
     fetchDashboardMetrics: () => loadOnce("dashboardMetrics", async (signal) => ({
         dashboardMetrics: await getDashboardMetrics(signal),

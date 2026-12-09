@@ -10,7 +10,7 @@ import OTP from "../models/otp.model.js";
 import { uploadToImageKit } from "../utils/imageKit.js";
 import { options } from "../constants.js";
 import bcrypt from "bcrypt";
-import StrikeCount from "../models/strikeCount.model.js";
+import { recordStreakVisit } from "../models/strikeCount.model.js";
 
 const normalizeEmail = (email) => typeof email === "string" ? email.trim().toLowerCase() : "";
 const freshOtp = () => ({ $gt: new Date(Date.now() - 10 * 60 * 1000) });
@@ -160,11 +160,8 @@ const forgetPassword = asyncHandler(async (req, res) => {
 const getUserData = asyncHandler(async (req, res) => {
     const userData = req.user;
 
-    const filter = { userId: userData._id };
-    const strike = await StrikeCount.findOne(filter).select("strikeCount").lean()
-        ?? await StrikeCount.findOneAndUpdate(filter, { $setOnInsert: filter }, { upsert: true, new: true })
-            .select("strikeCount").lean();
-    return res.json(new ApiResponse(200, { userData, strikeday: strike.strikeCount }, "User profile retrieved."));
+    const { count, validUntil } = await recordStreakVisit(userData._id);
+    return res.json(new ApiResponse(200, { userData, strikeday: count, streakValidUntil: validUntil }, "User profile retrieved."));
 })
 
 

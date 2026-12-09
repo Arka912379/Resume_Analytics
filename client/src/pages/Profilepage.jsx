@@ -671,7 +671,7 @@ export default function ProfilePage() {
         </fieldset>
       </form>
 
-      <section aria-labelledby="account-details-title" className="relative mt-8 border-2 border-black bg-white shadow-[6px_6px_0_#111]">
+      {/* <section aria-labelledby="account-details-title" className="relative mt-8 border-2 border-black bg-white shadow-[6px_6px_0_#111]">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-black px-4 py-3 sm:px-6">
           <h2 id="account-details-title" className="text-xl font-black tracking-tight sm:text-2xl">Account details</h2>
           <button type="button" disabled={loggingOut || isSaving} onClick={handleLogout}
@@ -708,7 +708,7 @@ export default function ProfilePage() {
             ))}
           </dl>
         </div>
-      </section>
+      </section> */}
 
       {toast && (
         <div
