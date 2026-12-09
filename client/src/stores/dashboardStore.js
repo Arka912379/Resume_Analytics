@@ -39,16 +39,16 @@ const useDashboardStore = create((set) => ({
     },
     strikeCount: 0,
     fetchStrikeCount: async () => {
-        set({ isLoading: true, error: null, strikeCount: 0 });
+        set({ isLoading: true, error: null });
         try {
             const response = await api.get("/api/v1/dashboard/strike-count-update");
             if (response.status === 200) {
-                set({ strikeCount: response.data });
+                set({ strikeCount: response.data.data });
             } else {
                 set({ error: "Failed to fetch strike count" });
             }
         } catch (error) {
-            set({ error: error.message, strikeCount: 0 });
+            set({ error: error.message });
         } finally {
             set({ isLoading: false });
         }
