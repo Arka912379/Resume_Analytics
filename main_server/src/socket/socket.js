@@ -2,7 +2,7 @@ import { Server } from 'socket.io';
 import http from "http";
 import app from "../app.js";
 import { socketAuthMiddleware } from "../middlewares/socket.middleware.js";
-import { asyncHandler } from '../utils/asyncHandler.js';
+import cookieParser from 'cookie-parser';
 import axios from 'axios';
 
 const server = http.createServer(app);
@@ -13,50 +13,64 @@ const io = new Server(server, {
     }
 });
 
+io.engine.use(cookieParser());
 io.use(socketAuthMiddleware);
 
 const AI_SERVER_URL = process.env.AI_SERVER_URL + '/api/v2/interview';
 
 io.on('connection', (socket) => {
     const userId = socket.user._id;
+    let pendingAnswerResult;
+    let work = Promise.resolve();
 
-    socket.on('start-interview', async () => {
+    // Finish an in-flight answer before processing the next event or disconnect.
+    function onInterviewEvent(event, handler) {
+        socket.on(event, payload => {
+            work = work.then(() => handler(payload ?? {}));
+        });
+    }
+
+    onInterviewEvent('start-interview', async () => {
         try {
-            const generateResponse = await axios.post(`${AI_SERVER_URL}/generate/${userId}`);
-            const interview = generateResponse.data.data.interview;
-
-            const room = `interview:${interview._id}`;
-            socket.join(room);
-
-            socket.currentInterviewId = interview._id;
-
-            const nextQuestionResponse = await axios.post(
-                `${AI_SERVER_URL}/${interview._id}/next-question`
-            );
-            const questionData = nextQuestionResponse.data.data;
-
-            io.to(room).emit('interview-started', { interviewId: interview._id });
-            io.to(room).emit('question', questionData);
-        } catch (error) {
-            socket.emit('error', { message: error.message });
-        }
-    });
-
-    socket.on('submit-answer', async ({ interviewId, message }) => {
-        try {
+            if (!socket.currentInterviewId) {
+                const generateResponse = await axios.post(`${AI_SERVER_URL}/generate/${userId}`);
+                socket.currentInterviewId = generateResponse.data.data.interview._id;
+            }
+            if (!socket.connected) return;
+            const interviewId = socket.currentInterviewId;
             const room = `interview:${interviewId}`;
-
-            const respondResponse = await axios.post(`${AI_SERVER_URL}/${interviewId}/respond`, {
-                message,
-            });
-            const responseData = respondResponse.data.data;
+            await socket.join(room);
 
             const nextQuestionResponse = await axios.post(
                 `${AI_SERVER_URL}/${interviewId}/next-question`
             );
             const questionData = nextQuestionResponse.data.data;
 
-            io.to(room).emit('answer-result', responseData);
+            io.to(room).emit('interview-started', { interviewId });
+            io.to(room).emit('question', questionData);
+        } catch (error) {
+            socket.emit('error', { message: error.message });
+        }
+    });
+
+    onInterviewEvent('submit-answer', async ({ interviewId, message }) => {
+        try {
+            if (!interviewId || interviewId !== socket.currentInterviewId) throw new Error('No active interview on this connection.');
+            const room = `interview:${interviewId}`;
+
+            // A retry after next-question fails must not save the answer twice.
+            if (!pendingAnswerResult) {
+                const response = await axios.post(`${AI_SERVER_URL}/${interviewId}/respond`, { message });
+                pendingAnswerResult = response.data.data;
+            }
+
+            const nextQuestionResponse = await axios.post(
+                `${AI_SERVER_URL}/${interviewId}/next-question`
+            );
+            const questionData = nextQuestionResponse.data.data;
+
+            io.to(room).emit('answer-result', pendingAnswerResult);
+            pendingAnswerResult = null;
 
             if (questionData.done) {
                 io.to(room).emit('all-questions-done');
@@ -68,16 +82,19 @@ io.on('connection', (socket) => {
         }
     });
 
-    socket.on('finish-interview', async ({ interviewId }) => {
+    onInterviewEvent('finish-interview', async ({ interviewId }) => {
         try {
+            if (!interviewId || interviewId !== socket.currentInterviewId) throw new Error('No active interview on this connection.');
             const room = `interview:${interviewId}`;
 
             const evaluateResponse = await axios.post(`${AI_SERVER_URL}/${interviewId}/evaluate`);
             const result = evaluateResponse.data.data;
 
             socket.currentInterviewId = null;
+            pendingAnswerResult = null;
 
             io.to(room).emit('interview-result', result);
+            await socket.leave(room);
         } catch (error) {
             socket.emit('error', { message: error.message });
         }
@@ -87,7 +104,7 @@ io.on('connection', (socket) => {
         console.log("Connection error:", err);
     });
 
-    socket.on("disconnect", async () => {
+    onInterviewEvent("disconnect", async () => {
         console.log("Disconnected:", userId);
 
         if (socket.currentInterviewId) {

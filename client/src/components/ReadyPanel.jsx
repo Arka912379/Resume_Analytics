@@ -4,7 +4,7 @@ import BrutalistButton from './BrutalistButton.jsx'
 // "Ready to Start Your Interview?" panel (stages: guidelines, ready).
 // Props: stage, previewLoading, sessionError, onStart
 
-export default function ReadyPanel({ stage, previewLoading, sessionError, onStart }) {
+export default function ReadyPanel({ stage, previewLoading, connected, starting, sessionError, onStart }) {
   return (
     <section
       aria-label="Start the interview"
@@ -18,12 +18,12 @@ export default function ReadyPanel({ stage, previewLoading, sessionError, onStar
           <p className="mt-1.5 text-[0.82rem] font-medium">Begin the AI interview when you're ready.</p>
         </div>
         <BrutalistButton
-          disabled={stage !== 'ready' || previewLoading}
+          disabled={stage !== 'ready' || previewLoading || !connected || starting}
           onClick={onStart}
           className="!min-h-9 !w-full !max-w-[16rem] !px-4 !text-[0.82rem] sm:!w-auto"
           icon={<Play aria-hidden="true" className="h-3.5 w-3.5 fill-current" />}
         >
-          Start Interview
+          {starting ? 'Preparing questions…' : connected ? 'Start Interview' : 'Connecting…'}
         </BrutalistButton>
       </div>
       {stage === 'ready' && sessionError && (

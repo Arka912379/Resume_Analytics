@@ -6,7 +6,8 @@ import useUserStore from './stores/userStore.js'
 
 function App() {
   const { pathname } = useLocation()
-  const [interviewLocked, setInterviewLocked] = useState(false)
+  const [interviewStage, setInterviewStage] = useState(null)
+  const onInterview = pathname.replace(/\/$/, '') === '/interview'
   const mainRef = useRef(null)
 
   useEffect(() => {
@@ -38,11 +39,11 @@ function App() {
 
   return (
     <div className="flex h-screen w-full items-start overflow-hidden">
-      {!(pathname === '/interview' && interviewLocked) && <Sidebar className="sticky top-0 self-start" />}
+      {!(onInterview && ['live', 'ended'].includes(interviewStage)) && <Sidebar className="sticky top-0 self-start" />}
       <main ref={mainRef} className="h-screen min-w-0 flex-1 overflow-y-auto scroll-pt-14">
-        <Navbar />
+        {!(onInterview && ['ready', 'live'].includes(interviewStage)) && <Navbar />}
         <Suspense fallback={<div>Loading...</div>}>
-          <Outlet context={{ setInterviewLocked }} />
+          <Outlet context={{ setInterviewStage }} />
         </Suspense>
       </main>
     </div>

@@ -11,22 +11,16 @@ import ReadyPanel from '../components/ReadyPanel.jsx'
 import ResultsDecorations from '../components/ResultsDecorations.jsx'
 import SetupSteps, { steps } from '../components/SetupSteps.jsx'
 import VideoStage from '../components/VideoStage.jsx'
+import { useInterviewSocket } from '../socket/socket.js'
 
 // ===========================================================================
 // InterviewPage.jsx - state and logic of the whole interview flow:
 //   setup (5 device checks) -> guidelines -> ready -> live -> ended -> results
-// All UI lives in components/interview/*. Logic is unchanged.
 // ===========================================================================
 
 const initialChecks = Object.fromEntries(steps.map(({ id }) => [id, { status: 'pending', detail: '', info: '' }]))
 
 const INTERVIEW_TITLE = 'Software Developer Interview'
-const currentQuestion = {
-  questionNumber: 1,
-  totalQuestions: 10,
-  difficulty: 'Medium',
-  question: 'Can you explain the difference between synchronous and asynchronous programming with an example?',
-}
 
 function errorMessage(error, kind) {
   if (kind === 'screenShare' && (error?.name === 'AbortError' || error?.name === 'NotAllowedError')) return 'Screen sharing was cancelled. Select a screen or window to complete this check.'
@@ -48,7 +42,7 @@ function formatDuration(totalSeconds) {
 }
 
 export default function InterviewPage() {
-  const { setInterviewLocked } = useOutletContext()
+  const { setInterviewStage } = useOutletContext()
   const [stage, setStage] = useState('setup')
   const [showGuide, setShowGuide] = useState(true)
   const [guideMode, setGuideMode] = useState('quick')
@@ -62,9 +56,7 @@ export default function InterviewPage() {
   const [previewLoading, setPreviewLoading] = useState(false)
   const [cameraError, setCameraError] = useState('')
   const [sessionError, setSessionError] = useState('')
-  const [sessionNotice, setSessionNotice] = useState('')
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
-  const [endedAt, setEndedAt] = useState(null)
   const [showEndConfirm, setShowEndConfirm] = useState(false)
   const [guidelinesAccepted, setGuidelinesAccepted] = useState(false)
   const closeRef = useRef(null)
@@ -78,14 +70,15 @@ export default function InterviewPage() {
   const startInProgressRef = useRef(false)
   const speakerRequestRef = useRef(false)
   const previewRequestRef = useRef(false)
+  const mounted = useRef(false)
   const liveStartedAtRef = useRef(null)
   const completed = steps.filter(({ id }) => checks[id].status === 'success').length
 
   useEffect(() => {
-    setInterviewLocked(stage === 'live' || stage === 'ended')
-  }, [stage, setInterviewLocked])
+    setInterviewStage(stage)
+  }, [stage, setInterviewStage])
 
-  useEffect(() => () => setInterviewLocked(false), [setInterviewLocked])
+  useEffect(() => () => setInterviewStage(null), [setInterviewStage])
 
   const closeGuide = useCallback(() => {
     setShowGuide(false)
@@ -137,6 +130,10 @@ export default function InterviewPage() {
     try {
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new DOMException('Camera access requires a supported browser on HTTPS or localhost.', 'NotSupportedError')
       const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+      if (!mounted.current) {
+        stream.getTracks().forEach(track => track.stop())
+        return
+      }
       const videoTrack = stream.getVideoTracks().find((track) => track.readyState === 'live')
       if (!videoTrack) {
         stream.getTracks().forEach((track) => track.stop())
@@ -172,7 +169,6 @@ export default function InterviewPage() {
     stopMicTest()
     startInProgressRef.current = true
     setSessionError('')
-    setSessionNotice('')
     let newlyAcquiredVideo = null
     let microphoneStream = null
     try {
@@ -181,13 +177,23 @@ export default function InterviewPage() {
       let cameraTrack = previewStreamRef.current?.getVideoTracks().find((track) => track.readyState === 'live')
       if (!cameraTrack) {
         newlyAcquiredVideo = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+        if (!mounted.current) {
+          newlyAcquiredVideo.getTracks().forEach(track => track.stop())
+          return
+        }
         cameraTrack = newlyAcquiredVideo.getVideoTracks().find((track) => track.readyState === 'live')
         if (!cameraTrack) throw new Error('The camera is no longer available. Reconnect it and retry.')
         previewStreamRef.current = newlyAcquiredVideo
         setPreviewStream(newlyAcquiredVideo)
         setCameraError('')
       }
-      microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+      microphoneStream = sessionStreamRef.current?.getAudioTracks().some(track => track.readyState === 'live')
+        ? sessionStreamRef.current
+        : await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+      if (!mounted.current) {
+        microphoneStream.getAudioTracks().forEach(track => track.stop())
+        return
+      }
       const audioTracks = microphoneStream.getAudioTracks().filter((track) => track.readyState === 'live')
       if (!audioTracks.length) throw new Error('No active microphone was returned. Check your microphone and retry.')
       if (cameraTrack.readyState !== 'live') throw new Error('The camera disconnected during setup. Reconnect it and retry.')
@@ -196,9 +202,9 @@ export default function InterviewPage() {
       previewStreamRef.current = sessionStream
       setPreviewStream(sessionStream)
       setElapsedSeconds(0)
-      setStage('live')
+      interview.startInterview()
     } catch (error) {
-      microphoneStream?.getTracks().forEach((track) => track.stop())
+      microphoneStream?.getAudioTracks().forEach((track) => track.stop())
       if (newlyAcquiredVideo && !previewStreamRef.current?.getVideoTracks().includes(newlyAcquiredVideo.getVideoTracks()[0])) {
         newlyAcquiredVideo.getTracks().forEach((track) => track.stop())
       }
@@ -208,7 +214,7 @@ export default function InterviewPage() {
     }
   }
 
-  const endInterview = () => {
+  const endInterview = useCallback(() => {
     const sessionStream = sessionStreamRef.current
     sessionStream?.getTracks().forEach((track) => track.stop())
     sessionStreamRef.current = null
@@ -218,10 +224,11 @@ export default function InterviewPage() {
     previewStreamRef.current = null
     liveStartedAtRef.current = null
     setPreviewStream(null)
-    setEndedAt(new Date())
     setShowEndConfirm(false)
     setStage('ended')
-  }
+  }, [])
+
+  const interview = useInterviewSocket(setStage, endInterview)
 
   useEffect(() => {
     const videoElement = videoRef.current
@@ -240,12 +247,6 @@ export default function InterviewPage() {
       if (liveStartedAtRef.current) setElapsedSeconds(Math.floor((Date.now() - liveStartedAtRef.current) / 1000))
     }, 1000)
     return () => window.clearInterval(timerId)
-  }, [stage])
-
-  useEffect(() => {
-    if (stage !== 'ended') return undefined
-    const resultsTimer = window.setTimeout(() => setStage('results'), 5000)
-    return () => window.clearTimeout(resultsTimer)
   }, [stage])
 
   useEffect(() => {
@@ -379,12 +380,16 @@ export default function InterviewPage() {
     setMicTestActive(false)
   }
 
-  useEffect(() => () => {
-    if (levelTimer.current) window.clearInterval(levelTimer.current)
-    micAudioRef.current?.stream.getTracks().forEach((track) => track.stop())
-    micAudioRef.current?.context.close().catch(() => {})
-    sessionStreamRef.current?.getTracks().forEach((track) => track.stop())
-    previewStreamRef.current?.getTracks().forEach((track) => track.stop())
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      if (levelTimer.current) window.clearInterval(levelTimer.current)
+      micAudioRef.current?.stream.getTracks().forEach((track) => track.stop())
+      micAudioRef.current?.context.close().catch(() => {})
+      sessionStreamRef.current?.getTracks().forEach((track) => track.stop())
+      previewStreamRef.current?.getTracks().forEach((track) => track.stop())
+    }
   }, [])
 
   const toggleMicTest = async () => {
@@ -410,8 +415,6 @@ export default function InterviewPage() {
     } catch (error) { setResult('microphone', 'success', `${errorMessage(error, 'microphone')} Microphone access remains verified.`, checks.microphone.info) }
   }
 
-  const handleSubmit = () => setSessionNotice('Response submission is not connected yet. No answer was submitted or evaluated.')
-
   const confirmSpeaker = () => {
     setSpeakerPrompt(false)
     finishCheck('speaker', 'Speaker is working!', 'You confirmed that the test sound is audible.')
@@ -425,7 +428,7 @@ export default function InterviewPage() {
   const inSession = stage === 'guidelines' || stage === 'ready' || stage === 'live'
 
   return (
-    <section className={`relative min-h-[calc(100dvh-3.5rem)] px-3 pb-4 pt-3 text-[#111] sm:px-4 md:px-5 lg:px-6 ${stage === 'setup' || stage === 'results' ? 'bg-[#fffeFB]' : 'bg-[#f5f3ed]'} ${inSession ? 'overflow-hidden' : ''}`}>
+    <section className={`relative min-h-[calc(100dvh-3.5rem)] px-3 pt-3 text-[#111] sm:px-4 md:px-5 lg:px-6 ${stage === 'live' ? 'pb-8' : 'pb-4'} ${stage === 'setup' || stage === 'results' ? 'bg-[#fffeFB]' : 'bg-[#f5f3ed]'} ${inSession ? 'overflow-hidden' : ''}`}>
       {inSession && <InterviewDecorations />}
       {stage === 'results' && <ResultsDecorations />}
 
@@ -449,15 +452,15 @@ export default function InterviewPage() {
         )}
 
         {stage !== 'setup' && (
-          <div className={`mx-auto flex w-full max-w-[1600px] flex-col gap-3 ${stage === 'results' ? '' : 'md:h-[calc(100dvh-5.25rem)] md:min-h-[34rem]'}`}>
+          <div className={`mx-auto flex w-full max-w-[1600px] flex-col gap-3 ${stage === 'live' ? 'min-h-[calc(100dvh-2.75rem)] md:h-[calc(100dvh-2.75rem)] md:min-h-[34rem]' : stage === 'results' ? '' : 'md:h-[calc(100dvh-5.25rem)] md:min-h-[34rem]'}`}>
             {stage === 'ended' ? (
-              <InterviewEnded duration={duration} />
+              <InterviewEnded duration={duration} error={interview.error} onRetry={interview.connected && !interview.pending ? interview.finishInterview : null} />
             ) : stage === 'results' ? (
-              <InterviewResults endedAt={endedAt} duration={duration} />
+              <InterviewResults results={interview.results} duration={duration} />
             ) : (
               <>
                 <InterviewTopBar status={stage} interviewTitle={INTERVIEW_TITLE} durationLabel={duration} />
-                <div className="flex min-h-0 flex-col gap-3 md:flex-1 md:gap-0">
+                <div className={`flex min-h-0 flex-col gap-3 md:flex-1 md:gap-0 ${stage === 'live' ? 'flex-1 justify-between' : ''}`}>
                   <VideoStage
                     frameRef={videoFrameRef}
                     videoRef={videoRef}
@@ -471,14 +474,15 @@ export default function InterviewPage() {
                   />
                   {stage === 'live' ? (
                     <QuestionPanel
-                      {...currentQuestion}
+                      {...interview.question}
+                      hasAnswer={interview.hasAnswer}
+                      sending={interview.pending === 'submit'}
                       onEnd={() => setShowEndConfirm(true)}
-                      onSubmit={handleSubmit}
-                      sessionError={sessionError}
-                      sessionNotice={sessionNotice}
+                      onSubmit={interview.submitAnswer}
+                      sessionError={interview.error || sessionError}
                     />
                   ) : (
-                    <ReadyPanel stage={stage} previewLoading={previewLoading} sessionError={sessionError} onStart={startInterview} />
+                    <ReadyPanel stage={stage} previewLoading={previewLoading} connected={interview.connected} starting={interview.pending === 'start'} sessionError={interview.error || sessionError} onStart={startInterview} />
                   )}
                 </div>
               </>
@@ -496,7 +500,7 @@ export default function InterviewPage() {
         />
       )}
 
-      {showEndConfirm && <EndConfirmDialog onKeep={() => setShowEndConfirm(false)} onEnd={endInterview} />}
+      {showEndConfirm && <EndConfirmDialog onKeep={() => setShowEndConfirm(false)} onEnd={interview.finishInterview} />}
     </section>
   )
 }

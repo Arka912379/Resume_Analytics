@@ -1,24 +1,21 @@
 import jwt from "jsonwebtoken"
-import User from "../models/user.model.js";
-import { getAuth } from "firebase-admin/auth";
-import app from "../configs/firebaseAdmin.js";
+import User, { emailCollation } from "../models/user.model.js";
+import { verifiedFirebaseIdentity } from "../middlewares/user.middleware.js";
 
 const verifyUser = async (token, authType) => {
     let email;
 
     if (authType == "firebase") {
-        const decoded = await getAuth(app).verifyIdToken(token);
-        console.log(decoded);
+        const decoded = await verifiedFirebaseIdentity(token);
         email = decoded.email;
     } else if (authType == "normal") {
         const decoded = jwt.verify(token, process.env.JWT_SERECT)
-        console.log(decoded);
         email = decoded.email;
     } else{
         return false;
     }
 
-    const user = await User.findOne({ email }).select("-password").lean();
+    const user = await User.findOne({ email }).collation(emailCollation).select("-password").lean();
     if (!user) {
         return false;
     }

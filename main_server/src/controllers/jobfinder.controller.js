@@ -5,7 +5,7 @@ import axios from 'axios';
 import mongoose from 'mongoose';
 import User from '../models/user.model.js';
 
-const AI_SERVER_URL = process.env.AI_SERVER_URL + 'api/v2/job-finder';
+const AI_SERVER_URL = process.env.AI_SERVER_URL + '/api/v2/job-finder';
 
 const findJobsForUser = asyncHandler(async (req, res) => {
     const userId = req.user._id;
