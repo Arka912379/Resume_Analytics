@@ -23,7 +23,6 @@ import WeaknessesCard from './WeaknessesCard.jsx'
 //   InterviewMetaCard, OverallScoreCard, SkillBreakdownCard,
 //   StrengthsCard, WeaknessesCard, RecommendationsCard (+ ResultsDecorations)
 //
-// Pass real data with <InterviewResults results={...} /> (same shape as below).
 // ===========================================================================
 const MIN_STAGE_W = 860 // narrowest stage drawn in "fit" mode
 const WIDE_FROM = 820 // from this width on the boxes use the desktop arrangement
@@ -31,38 +30,16 @@ const MIN_SCALE = 0.62 // below this the page switches to normal scrolling
 const MAX_SCALE = 1.25
 const BOTTOM_GAP = 24 // free space kept under the last box
 
-const interviewResultsData = {
-  interviewDate: 'Oct 06, 2026',
-  duration: '18:42 mins',
-  overallScore: 50,
-  skills: [
-    { id: 'technical', label: 'Technical Knowledge', score: 48 },
-    { id: 'communication', label: 'Communication', score: 68 },
-    { id: 'problem-solving', label: 'Problem Solving', score: 45 },
-    { id: 'resume', label: 'Resume Knowledge', score: 50 },
-  ],
-  strengths: [
-    'Clear, structured verbal presentation and polite communication style throughout the interview.',
-    'Good high-level conceptual understanding of technology selection trade-offs (e.g., Java/Spring Boot vs. Node.js/Express.js).',
-    'Solid breadth of modern project exposure including WebSockets, AI integrations (Gemini), and basic full-stack tools.',
-    'Demonstrates active enthusiasm for hands-on project building and competitive programming (200+ LeetCode problems solved).',
-  ],
-  weaknesses: [
-    'Tendency to restate surface-level resume bullet points rather than providing low-level technical execution details when prompted.',
-    'Lacks depth on critical backend topics such as custom rate-limiting algorithms, concurrency control mechanisms, and secure payment integration workflows.',
-    'Skipped the hard technical question regarding RAG architecture and multi-source data ingestion.',
-    'Vague responses on soft skills and leadership achievements without providing concrete scenarios or data-driven examples.',
-  ],
-  recommendations: [
-    'Deep-dive into the technical implementation details of projects listed on the resume, prepared to explain specific algorithms, data structures, and design patterns used.',
-    'Practice explaining core backend engineering topics mathematically and architectural-wise, such as distributed locks, token bucket rate limiters, and cryptographically secure token/key exchanges.',
-    'Adapt the STAR (Situation, Task, Action, Result) method for behavioral and experience-based questions to provide concrete evidence of leadership and problem-solving.',
-    'Work on technical deep dives into AI/RAG patterns (e.g., chunking strategies, vector embeddings, dynamic tool routing) before listing them prominently on the resume.',
-  ],
-}
-
-export default function InterviewResults({ results = interviewResultsData }) {
-  const { interviewDate, duration, overallScore, skills, strengths, weaknesses, recommendations } = results
+export default function InterviewResults({ results, duration }) {
+  const { interview, questions } = results
+  const { overallScore, summary, strengths, weaknesses, recommendations } = interview.finalEvaluation
+  const interviewDate = new Date(interview.completedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })
+  const skills = [
+    { label: 'Technical Knowledge', score: interview.finalEvaluation.technicalScore },
+    { label: 'Communication', score: interview.finalEvaluation.communicationScore },
+    { label: 'Problem Solving', score: interview.finalEvaluation.problemSolvingScore },
+    { label: 'Resume Knowledge', score: interview.finalEvaluation.resumeKnowledgeScore },
+  ]
 
   const rootRef = useRef(null)
   const areaRef = useRef(null)
@@ -108,7 +85,7 @@ export default function InterviewResults({ results = interviewResultsData }) {
         }
         if (scale * height > areaH + 0.5) {
           scale = areaH / height
-          height = measure(scale)
+          measure(scale)
         }
 
         if (scale < MIN_SCALE) {
@@ -158,7 +135,7 @@ export default function InterviewResults({ results = interviewResultsData }) {
 
       <PageHeading
         title="Interview Results"
-        subtitle="Here is your detailed performance analysis and personalized feedback."
+        subtitle={summary}
         className="px-5"
       />
 
@@ -206,6 +183,25 @@ export default function InterviewResults({ results = interviewResultsData }) {
             </div>
 
             <RecommendationsCard items={recommendations} />
+            <details className="border-2 border-black bg-white p-4">
+              <summary className="cursor-pointer font-bold">Question review · {interview.questionsAsked} asked · {interview.questionsSkipped} skipped</summary>
+              <ol className="mt-3 divide-y divide-black/20">
+                {questions.map(q => (
+                  <li key={q._id} className="space-y-1 py-3">
+                    <h3 className="font-bold">{q.number}. {q.simplifiedQuestion}</h3>
+                    <p className="text-sm capitalize">{q.section} · {q.difficulty} · {q.status}</p>
+                    {q.answer && <p>{q.answer}</p>}
+                    {q.evaluation?.score != null && <>
+                      <p>Score {q.evaluation.score}/100 · Relevance {q.evaluation.relevance}/10 · Technical accuracy {q.evaluation.technicalAccuracy}/10 · Clarity {q.evaluation.clarity}/10</p>
+                      {q.evaluation.strengths?.length > 0 && <p><strong>Strengths</strong> — {q.evaluation.strengths.join(' · ')}</p>}
+                      {q.evaluation.weaknesses?.length > 0 && <p><strong>Weaknesses</strong> — {q.evaluation.weaknesses.join(' · ')}</p>}
+                      {q.evaluation.missingPoints?.length > 0 && <p><strong>Missing points</strong> — {q.evaluation.missingPoints.join(' · ')}</p>}
+                      {q.evaluation.followUpNeeded && <p>Follow-up recommended.</p>}
+                    </>}
+                  </li>
+                ))}
+              </ol>
+            </details>
           </div>
         </div>
       </div>

@@ -168,7 +168,9 @@ const sendQuestionsToCandidate = asyncHandler(async (req, res, next) => {
                     200,
                     {
                         full_context: aiReAsk.full_context,
-                        question: aiReAsk.question || currentQuestion.simplifiedQuestion,
+                        question: currentQuestion.question,
+                        simplifiedQuestion: currentQuestion.simplifiedQuestion,
+                        difficulty: currentQuestion.difficulty,
                         questionNumber: currentQuestion.number,
                         totalQuestions: interview.maxQuestions,
                         section: currentQuestion.section,
@@ -233,7 +235,9 @@ const sendQuestionsToCandidate = asyncHandler(async (req, res, next) => {
             200,
             {
                 full_context: aiTransition.full_context,
-                question: aiTransition.question || nextQuestion.simplifiedQuestion,
+                question: nextQuestion.question,
+                simplifiedQuestion: nextQuestion.simplifiedQuestion,
+                difficulty: nextQuestion.difficulty,
                 questionNumber: nextQuestion.number,
                 totalQuestions: interview.maxQuestions,
                 section: nextQuestion.section,
