@@ -8,6 +8,5 @@ node_modules
 test
 coverage
 npm-debug.log*
-vercel.json
 *.pem
 *.key
