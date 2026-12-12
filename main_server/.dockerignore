@@ -1,0 +1,13 @@
+
+node_modules
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+test
+coverage
+npm-debug.log*
+vercel.json
+*.pem
+*.key

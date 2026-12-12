@@ -38,5 +38,12 @@ app.get("/", (req, res) => {
         message: "Welcome to AddaLove API"
     })
 })
+app.get("/health", (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "Main server is running",
+        uptime: process.uptime()
+    });
+});
 
 export default app;
