@@ -1,12 +1,26 @@
-client/node_modules
-main_server/node_modules
-main_server/.env
-client/.env
-client/.env
 
-ai_server/node_modules
-ai_server/.env
+# Ignore node_modules across all servers
+**/node_modules/
 
+# Ignore environment variables
+**/.env
+**/.env.*
+!**/.env.example
 
-ai_server2/*
-client2/*
+# Python virtual environments
+**/venv/
+**/.venv/
+**/__pycache__/
+*.pyc
+
+# Logs
+*.log
+npm-debug.log*
+
+# Private keys
+*.pem
+*.key
+
+# Unused project folders
+ai_server2/
+client2/
