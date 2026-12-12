@@ -64,7 +64,7 @@ const verifyOtp = asyncHandler(async (req, res) => {
     return res.json(new ApiResponse(200, { registrationToken: challenge.registrationToken }, "Email verified."));
 });
 
-const defaultPhoto = "https://ik.imagekit.io/ufopzzlbh/p.jpeg";
+const defaultPhoto = "https://ik.imagekit.io/ufopzzlbh/nop.jpeg";
 
 async function uploadPhoto(file) {
     if (!file.mimetype.startsWith("image/")) throw new ApiError(400, "Choose an image for your profile photo.");
