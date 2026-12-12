@@ -18,7 +18,7 @@ function BarsIcon({ className = 'h-5 w-5' }) {
 }
 
 const BUTTON =
-  'inline-flex min-h-12 items-center justify-center gap-2.5 border-2 border-[#111] px-5 py-2.5 text-base font-bold text-[#111] shadow-[4px_4px_0_#111] transition-[transform,box-shadow] duration-100 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#111] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black/30 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:min-h-[3.75rem] sm:px-7 lg:text-[clamp(1rem,1.2vw,1.25rem)]'
+  'inline-flex min-h-11 items-center justify-center gap-2.5 border-2 border-[#111] px-5 py-2 text-base font-bold text-[#111] shadow-[4px_4px_0_#111] transition-[transform,box-shadow] duration-100 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#111] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black/30 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:px-6 lg:text-[clamp(1rem,1.1vw,1.15rem)]'
 
 export default function QuestionPanel({
   questionNumber,
@@ -36,9 +36,9 @@ export default function QuestionPanel({
   return (
     <section
       aria-label="Current question"
-      className="relative z-10 mx-auto flex min-h-[21rem] w-full flex-col justify-center border-2 border-[#111] bg-[#f4f2ec] p-3 shadow-[8px_8px_0_#111] sm:p-4 md:w-[94%] md:shrink-0 lg:min-h-[17rem]"
+      className="relative z-10 mx-auto flex w-full flex-col border-2 border-[#111] bg-[#f4f2ec] p-3 shadow-[6px_6px_0_#111] sm:px-4 sm:py-3 md:w-[94%] md:shrink-0"
     >
-      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
         <div className="min-w-0">
           <div className="flex items-start justify-between gap-3">
             <span className="border-2 border-[#111] bg-[#8f6cf5] px-3 py-1 text-sm font-semibold leading-tight shadow-[3px_3px_0_#111] sm:text-lg">
@@ -49,21 +49,21 @@ export default function QuestionPanel({
               {difficulty}
             </span>
           </div>
-          <h2 className="mt-3 text-lg font-bold leading-snug sm:mt-4 lg:text-[clamp(1.15rem,1.65vw,1.65rem)]">
+          <h2 className="mt-2 text-lg font-bold leading-snug sm:mt-3 lg:text-[clamp(1.1rem,1.5vw,1.5rem)]">
             {simplifiedQuestion}
           </h2>
         </div>
 
         <div className="flex items-center justify-end gap-3 border-t-2 border-[#111] pt-3 sm:gap-4 lg:border-l-2 lg:border-t-0 lg:pl-6 lg:pt-0">
           <button type="button" disabled={sending} onClick={onEnd} className={`${BUTTON} bg-[#ff5a5f] disabled:opacity-60`}>
-            <X aria-hidden="true" className="h-6 w-6 stroke-[3]" />
+            <X aria-hidden="true" className="h-5 w-5 stroke-[3]" />
             End Interview
           </button>
-          <button type="button" disabled={sending || !hasAnswer} aria-busy={sending} onClick={onSubmit} className={`${BUTTON} bg-[#3dd68c] disabled:opacity-60 sm:min-w-36`}>
+          <button type="button" disabled={sending || !hasAnswer} aria-busy={sending} onClick={onSubmit} className={`${BUTTON} bg-[#3dd68c] disabled:opacity-60 sm:min-w-32`}>
             {sending ? 'Sending…' : actionLabel}
             {sending
-              ? <LoaderCircle aria-hidden="true" className="h-6 w-6 animate-spin" />
-              : <ArrowRight aria-hidden="true" className="h-6 w-6 stroke-[2.5]" />}
+              ? <LoaderCircle aria-hidden="true" className="h-5 w-5 animate-spin" />
+              : <ArrowRight aria-hidden="true" className="h-5 w-5 stroke-[2.5]" />}
           </button>
         </div>
       </div>

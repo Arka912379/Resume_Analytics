@@ -479,7 +479,7 @@ function ForgotPassword() {
 
   // MAIN PAGE
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-[#fdfdfb] font-[Roboto,Arial,Helvetica,sans-serif]">
+    <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-[#fdfdfb] font-[Roboto,Arial,Helvetica,sans-serif] max-[900px]:overflow-y-auto">
       {/* DOT BACKGROUND */}
       <div className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(#bcbcbc_1.2px,transparent_1.2px)] [background-size:20px_20px]" />
 
@@ -492,7 +492,7 @@ function ForgotPassword() {
       </div>
 
       {/* HEADER */}
-      <header className="relative z-20 flex items-start px-[24px] pt-[24px]">
+      <header className="relative z-20 flex items-start px-[24px] pt-[24px] max-[720px]:px-3 max-[720px]:pt-3">
         <div className="flex items-start gap-[10px]">
           <div className="flex h-[52px] w-[48px] items-center justify-center border-[2.5px] border-black bg-[#ffdd2f] text-[22px] font-black text-black shadow-[2px_2px_0_#000]">
             AI
@@ -511,12 +511,12 @@ function ForgotPassword() {
       </header>
 
       {/* MAIN CONTENT - fixed compact box (max 800px); grid columns can never stretch */}
-      <main className="relative z-10 mx-auto flex w-full max-w-[880px] flex-1 items-center justify-center px-[20px] pb-[40px]">
-        <div className="grid w-full grid-cols-[minmax(0,51fr)_minmax(0,49fr)] items-stretch gap-[14px]">
+      <main className="relative z-10 mx-auto flex w-full max-w-[880px] flex-1 items-center justify-center px-[20px] pb-[40px] max-[900px]:items-start max-[900px]:px-4 max-[900px]:py-6 max-[720px]:px-3 max-[720px]:py-3">
+        <div className="grid w-full grid-cols-[minmax(0,51fr)_minmax(0,49fr)] items-stretch gap-[14px] max-[900px]:grid-cols-1">
           {/* LEFT PURPLE CARD */}
-          <section className="relative min-h-[505px] min-w-0 overflow-hidden border-[2.5px] border-black bg-[#8665f4] shadow-[7px_7px_0_#000]">
+          <section className="relative min-h-[505px] min-w-0 overflow-hidden border-[2.5px] border-black bg-[#8665f4] shadow-[7px_7px_0_#000] max-[900px]:min-h-[260px] max-[720px]:hidden">
             <div className="relative z-10 pl-[22px] pt-[50px]">
-              <h2 className="text-[46px] font-black leading-[57px] tracking-[-1.3px] text-black">
+              <h2 className="text-[clamp(1.9rem,5vw,2.875rem)] font-black leading-[1.24] tracking-[-1.3px] text-black">
                 <span className="block pl-[11px]">FORGET THE</span>
                 <span className="block pl-[11px]">MISTAKE,</span>
                 <span className="block w-fit bg-white px-[11px]">REMEMBER</span>
@@ -566,12 +566,12 @@ function ForgotPassword() {
           </section>
 
           {/* RIGHT WHITE CARD */}
-          <section className="relative min-h-[505px] min-w-0 border-[2.5px] border-black bg-white shadow-[7px_7px_0_#000]">
-            <div className="relative flex h-full w-full items-start pl-[24px] pr-[20px] pt-[31px]">
+          <section className="relative min-h-[505px] min-w-0 border-[2.5px] border-black bg-white shadow-[7px_7px_0_#000] max-[900px]:min-h-0 max-[720px]:min-h-[calc(100dvh-7rem)]">
+            <div className="relative flex h-full w-full items-start pl-[24px] pr-[20px] pt-[31px] max-[720px]:px-4 max-[720px]:pt-5">
               <div className="w-full min-w-0 overflow-hidden pb-[8px] pr-[6px]">
                 {/* TITLE */}
-                <div className="mb-[37px] flex w-full items-center justify-center border-[2.5px] border-black bg-[#8665f4] py-[12px] shadow-[5px_5px_0_#000]">
-                  <h2 className="whitespace-nowrap text-[29px] font-black leading-none tracking-[-0.5px] text-black">
+                <div className="mb-[37px] flex w-full items-center justify-center border-[2.5px] border-black bg-[#8665f4] py-[12px] shadow-[5px_5px_0_#000] max-[720px]:mb-6">
+                  <h2 className="text-center text-[clamp(1.15rem,5vw,1.8125rem)] font-black leading-tight tracking-[-0.5px] text-black">
                     FORGOT PASSWORD
                   </h2>
                 </div>

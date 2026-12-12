@@ -6,6 +6,7 @@ import useUserStore from './stores/userStore.js'
 
 function App() {
   const { pathname } = useLocation()
+  const onDashboard = pathname === '/'
   const [interviewStage, setInterviewStage] = useState(null)
   const onInterview = pathname.replace(/\/$/, '') === '/interview'
   const mainRef = useRef(null)
@@ -38,9 +39,9 @@ function App() {
   }, [pathname])
 
   return (
-    <div className="flex h-screen w-full items-start overflow-hidden">
+    <div className="flex h-dvh w-full min-w-0 items-stretch overflow-hidden">
       {!(onInterview && ['live', 'ended'].includes(interviewStage)) && <Sidebar className="sticky top-0 self-start" />}
-      <main ref={mainRef} className="h-screen min-w-0 flex-1 overflow-y-auto scroll-pt-14">
+      <main ref={mainRef} className={`h-dvh min-w-0 flex-1 overflow-x-hidden ${onDashboard ? 'overflow-y-hidden' : 'overflow-y-auto'} scroll-pt-14`}>
         {!(onInterview && ['ready', 'live'].includes(interviewStage)) && <Navbar />}
         <Suspense fallback={<div>Loading...</div>}>
           <Outlet context={{ setInterviewStage }} />

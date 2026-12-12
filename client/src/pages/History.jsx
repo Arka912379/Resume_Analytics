@@ -1,4 +1,3 @@
-import PageHeading from '../components/PageHeading.jsx'
 import { Link } from 'react-router-dom';
 import useUserStore from '../stores/userStore.js';
 import {
@@ -84,9 +83,8 @@ export default function History() {
   if (!activities) return null;
 
   return (
-    <div className="min-h-screen w-full bg-transparent px-3 pb-8 sm:px-4 lg:px-6">
+    <div className="min-h-[calc(100dvh-10.5rem)] w-full bg-transparent px-3 pb-8 sm:px-4 lg:px-6">
       <div className="mx-auto w-full max-w-[1180px] font-sans">
-        <PageHeading title="Old Activities" subtitle="View your past interviews, resume analysis, and score updates." />
         <div className="space-y-3">
           {activities.length === 0 ? (
             <div className="border-[3px] border-black bg-white p-8 text-center shadow-[4px_4px_0px_#000]">

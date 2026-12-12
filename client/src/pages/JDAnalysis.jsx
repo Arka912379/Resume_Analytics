@@ -130,9 +130,8 @@ export default function JobDescriptionAnalysis({ analysis, firstPageRoute = FIRS
   }
 
   return (
-    <div className="relative isolate flex min-h-screen w-full min-w-0 flex-1 flex-col overflow-hidden bg-[#f7f7f7] px-4 pb-8 text-[#111] sm:px-6 lg:pr-8">
+    <div className="relative isolate flex min-h-[calc(100dvh-10.5rem)] w-full min-w-0 flex-1 flex-col overflow-x-hidden bg-[#f7f7f7] px-4 pb-8 text-[#111] sm:px-6 lg:pr-8">
       <Decorations />
-      <PageHeading title="Job Description Analysis" subtitle="Get detailed insights on your resume and make it stronger." className="xl:pr-44" />
       {historyId
         ? <SavedAnalysis key={`${userId}-${historyId}`} historyId={historyId} />
         : <AnalysisResults data={data} />}

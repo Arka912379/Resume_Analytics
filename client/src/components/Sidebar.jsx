@@ -14,7 +14,7 @@ const defaultNavigationItems = [
   { label: 'Dashboard', path: '/', icon: LayoutDashboard, end: true },
   { label: 'AI Interview', path: '/interview', icon: MessageSquare },
   { label: 'Old Activities', path: '/history', icon: Clock3 },
-  { label: 'Job Description Analysis', path: '/jdAnalysis', icon: FileText },
+  { label: 'Job Description Analysis', path: '/jobDescription', icon: FileText },
   { label: 'Job Finder', path: '/jobFinder', icon: BriefcaseBusiness },
   { label: 'My Profile', path: '/profile', icon: UserRound },
 ]
@@ -32,7 +32,7 @@ export default function Sidebar({
   return (
     <aside
       aria-label="Application sidebar"
-      className={`mr-auto flex h-screen min-h-screen w-[clamp(240px,18vw,310px)] shrink-0 flex-col overflow-y-auto border-r-2 border-black bg-[#5fdc98] p-5 text-[#111] max-[1100px]:w-[clamp(220px,25vw,280px)] max-[1100px]:p-4 max-[720px]:w-[clamp(72px,20%,140px)] max-[720px]:p-2 ${className}`}
+      className={`flex h-dvh min-h-0 w-[clamp(240px,18vw,310px)] shrink-0 flex-col overflow-y-auto border-r-2 border-black bg-[#5fdc98] p-5 text-[#111] max-[1100px]:w-[clamp(220px,25vw,280px)] max-[1100px]:p-4 max-[720px]:w-[72px] max-[720px]:p-2 ${className}`}
     >
       <BrandLogo
         density="compact"

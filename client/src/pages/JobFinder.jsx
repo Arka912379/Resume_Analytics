@@ -394,9 +394,8 @@ export default function JobFinder() {
 
 
   return (
-    <div className="relative isolate flex min-h-screen w-full min-w-0 flex-1 flex-col overflow-x-clip bg-[#f7f7f7] px-4 pb-12 text-[#111] sm:px-6">
+    <div className="relative isolate flex min-h-[calc(100dvh-10.5rem)] w-full min-w-0 flex-1 flex-col overflow-x-clip bg-[#f7f7f7] px-4 pb-12 text-[#111] sm:px-6">
       <Decorations />
-      <PageHeading eyebrow="Welcome Back," title="Job Finder" />
 
       <div className="relative z-10 flex flex-col gap-10 lg:gap-12">
         {!jobResults && !error && <JobFinderSkeleton />}

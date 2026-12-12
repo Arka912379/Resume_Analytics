@@ -26,7 +26,7 @@ export default function RecentActivity({ items = [], viewAllTo = '/history', cla
   return (
     <section
       aria-labelledby="recent-activity-title"
-      className={`border-2 border-[#111] bg-white shadow-[8px_8px_0_#111] ${className}`}
+      className={`flex min-h-0 flex-col border-2 border-[#111] bg-white shadow-[8px_8px_0_#111] ${className}`}
     >
       <header className="flex items-stretch justify-between bg-[#111] text-white">
         <h2
@@ -53,7 +53,7 @@ export default function RecentActivity({ items = [], viewAllTo = '/history', cla
           role="region"
           aria-label="Recent activity list, scroll for more"
           tabIndex={0}
-          className="max-h-[216px] overflow-y-auto overscroll-contain [scrollbar-color:#111_#efefef] [scrollbar-width:thin] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-black/30 [&::-webkit-scrollbar]:w-2.5 [&::-webkit-scrollbar-thumb]:bg-[#111] [&::-webkit-scrollbar-track]:bg-[#efefef]"
+          className="min-h-[216px] flex-1 overflow-y-auto overscroll-contain [scrollbar-color:#111_#efefef] [scrollbar-width:thin] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-black/30 [&::-webkit-scrollbar]:w-2.5 [&::-webkit-scrollbar-thumb]:bg-[#111] [&::-webkit-scrollbar-track]:bg-[#efefef]"
         >
         <ul className="px-4 py-1 sm:px-5">
           {items.map(({ id, type, title, subtitle, timestamp }) => {

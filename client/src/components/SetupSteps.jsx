@@ -33,12 +33,6 @@ export default function SetupSteps({
   return (
     <>
       <div className="flex flex-col gap-2 pb-3 lg:flex-row lg:items-center lg:justify-between lg:gap-5">
-        <PageHeading
-          className="lg:flex-1"
-          eyebrow="Pre-interview setup"
-          title="Set Up Permissions for Your AI Interview"
-          subtitle="To ensure a smooth and fair interview experience, please complete the following setup."
-        />
         <div className="w-full shrink-0 border-2 border-black bg-white p-2.5 shadow-[3px_3px_0_#111] lg:w-60">
           <div className="mb-2 flex items-center justify-between text-xs font-black"><span>Setup Progress</span><span aria-live="polite">{completed}/5</span></div>
           <div role="progressbar" aria-label="Setup progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow={completed} className="grid grid-cols-5 gap-1">

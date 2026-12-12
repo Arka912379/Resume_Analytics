@@ -133,12 +133,6 @@ export default function InterviewResults({ results, duration }) {
     >
       <ResultsDecorations />
 
-      <PageHeading
-        title="Interview Results"
-        subtitle={summary}
-        className="px-5"
-      />
-
       {/* free area under the heading bar; the right margin is kept for the decorations */}
       <div className={`relative z-10 pl-5 pr-5 xl:pr-[76px] ${fit ? 'min-h-0 flex-1' : 'pb-8'}`}>
         <div ref={areaRef} className="relative h-full w-full">

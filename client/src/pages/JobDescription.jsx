@@ -71,10 +71,9 @@ export default function JobDescription({ resultRoute = RESULT_ROUTE }) {
 
   return (
     <div className="relative isolate w-full min-w-0 overflow-x-clip bg-[#f7f7f7] text-[#111]">
-      <div className="relative flex min-h-[calc(100dvh-3.5rem)] flex-col px-4 pb-8 sm:px-6 lg:px-[clamp(2rem,6vw,6.5rem)] lg:pb-[clamp(2rem,24vh,15rem)]">
+      <div className="relative flex min-h-[calc(100dvh-10.5rem)] flex-col px-4 pb-8 sm:px-6 lg:px-[clamp(2rem,6vw,6.5rem)] lg:pb-[clamp(2rem,12vh,7rem)]">
         <Decorations />
-        <PageHeading title="Job Description" subtitle="Get detailed insights on your resume and make it stronger." className="mx-auto w-full max-w-[1200px]" />
-
+        
         <form
           onSubmit={handleSubmit}
           noValidate

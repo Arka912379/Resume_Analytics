@@ -1,4 +1,3 @@
-import PageHeading from '../components/PageHeading.jsx'
 import { Calendar, FileClock } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import ATSScoreCard from '../components/Atsscorecard.jsx'
@@ -17,12 +16,12 @@ function Decorations() {
     <>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-5 right-[260px] hidden h-[85px] w-[125px] bg-[radial-gradient(circle,#111_1.6px,transparent_2px)] [background-size:20px_20px] xl:block"
+        className="pointer-events-none absolute -top-6 right-[260px] hidden h-[85px] w-[125px] bg-[radial-gradient(circle,#111_1.6px,transparent_2px)] [background-size:20px_20px] xl:block"
       />
       <svg
         aria-hidden="true"
         viewBox="0 0 233 123"
-        className="pointer-events-none absolute bottom-0 right-0 hidden h-[123px] w-[233px] xl:block"
+        className="pointer-events-none absolute -top-[123px] right-0 hidden h-[123px] w-[233px] xl:block"
       >
         <rect x="113" y="0" width="120" height="123" fill="#7c5cff" />
         <rect x="90" y="0" width="23" height="123" fill="#111" />
@@ -36,7 +35,6 @@ function Decorations() {
 
 export default function Dashboard() {
   const navigate = useNavigate()
-  const fullName = useUserStore(state => state.userAllData?.fullName)
   const data = useUserStore(state => state.dashboardMetrics)
   const history = useUserStore(state => state.activityHistory)
   const daysActive = useUserStore(state => state.strikeDay)
@@ -49,22 +47,15 @@ export default function Dashboard() {
   ]
 
   return (
-    <div className="isolate min-h-screen w-full min-w-0 overflow-x-clip bg-[#f7f7f7] pb-8 text-[#111]">
-      <PageHeading
-        eyebrow="Welcome Back,"
-        title={`${fullName || 'Candidate'}!`}
-        subtitle="Track your progress and get interview ready."
-        className="px-4 sm:px-6 xl:pr-[410px]"
-      >
-        <Decorations />
-      </PageHeading>
-      <div className="flex flex-col gap-7 px-4 sm:px-6 lg:pr-10">
-        <div className="grid gap-7 lg:grid-cols-[1.16fr_1fr]">
+    <div className="relative isolate flex h-[calc(100dvh-10.5rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden bg-[#f7f7f7] pb-5 text-[#111] max-[720px]:h-[calc(100dvh-6rem)] max-[720px]:overflow-y-auto">
+      <Decorations />
+      <div className="flex min-h-0 flex-1 flex-col gap-6 px-6 sm:px-7 lg:pr-10 max-[1100px]:gap-4 max-[720px]:min-h-max max-[720px]:px-4 max-[720px]:pb-6">
+        <div className="grid min-w-0 gap-6 xl:grid-cols-[1.16fr_1fr] 2xl:min-h-[clamp(250px,35vh,332px)] 2xl:gap-7 max-[720px]:gap-4">
           <ATSScoreCard score={data.atsScore} menuItems={atsMenu} />
           <QuickActions />
         </div>
 
-        <div className="grid gap-7 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid min-w-0 gap-6 md:grid-cols-2 2xl:grid-cols-3 2xl:gap-7 max-[1100px]:gap-4">
           <StatCard
             label="Interviews Taken"
             icon={FileClock}
@@ -93,7 +84,7 @@ export default function Dashboard() {
           />
         </div>
 
-        <RecentActivity items={recentActivity(history)} />
+        <RecentActivity items={recentActivity(history)} className="flex-1" />
       </div>
     </div>
   )

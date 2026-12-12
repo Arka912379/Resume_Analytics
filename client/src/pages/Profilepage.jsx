@@ -651,7 +651,6 @@ export default function ProfilePage() {
   return (
     <div className="relative isolate min-h-full overflow-hidden bg-[#F7F7F7] px-4 pb-8 font-sans text-black sm:px-8">
       <Decorations />
-      <PageHeading title="My Profile" subtitle="Manage your profile and account details." />
 
       <form onSubmit={handleSubmit} noValidate className="relative z-10">
         <div className="grid items-stretch gap-8 lg:grid-cols-[5fr_8fr] lg:gap-10">
