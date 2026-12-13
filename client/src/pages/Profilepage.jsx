@@ -1,4 +1,3 @@
-import PageHeading from '../components/PageHeading.jsx'
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Activity, CalendarDays, Flame, LogOut, Pencil } from "lucide-react";
 
@@ -179,7 +178,7 @@ function ProfileAvatarCard({ name, email, src, disabled, onSelectFile, onRemove 
   return (
     <section
       aria-label="Profile picture"
-      className="relative flex flex-col items-center border-2 border-black bg-[#B9A7FB] px-6 pb-12 pt-16 shadow-[8px_8px_0_0_#000] sm:pt-[90px]"
+      className="relative flex min-h-0 flex-col items-center justify-center border-2 border-black bg-[#B9A7FB] px-2 py-0 shadow-[8px_8px_0_0_#000] sm:px-4 sm:py-3 max-[720px]:py-0"
     >
       {/* three-dot menu */}
       <div ref={menuRef} className="absolute right-5 top-4">
@@ -228,7 +227,7 @@ function ProfileAvatarCard({ name, email, src, disabled, onSelectFile, onRemove 
       </div>
 
       {/* avatar + camera */}
-      <div className="relative h-52 w-52 sm:h-[270px] sm:w-[270px]">
+      <div className="relative h-[270px] w-[270px] max-w-none shrink-0">
         <Avatar
           src={src}
           name={name}
@@ -253,10 +252,10 @@ function ProfileAvatarCard({ name, email, src, disabled, onSelectFile, onRemove 
         />
       </div>
 
-      <h2 className="mt-7 break-words text-center text-3xl font-extrabold leading-tight sm:text-[40px]">
+      <h2 className="mt-1 max-w-full break-words text-center text-lg font-extrabold leading-tight sm:mt-2 sm:text-2xl">
         {name}
       </h2>
-      <p className="mt-2 break-all text-center text-base text-black/70 sm:text-2xl">{email}</p>
+      <p className="max-w-full break-all text-center text-xs text-black/70 sm:text-base">{email}</p>
     </section>
   );
 }
@@ -264,22 +263,22 @@ function ProfileAvatarCard({ name, email, src, disabled, onSelectFile, onRemove 
 /* ----------------------------------------------------------------------------
    6. ProfileForm  (right white card with the six fields)
    -------------------------------------------------------------------------- */
-function FieldRow({ id, label, icon, tone, error, editing, top = false, trailing, children }) {
+function FieldRow({ id, label, icon, tone, error, editing, top = false, wide = false, trailing, children }) {
   return (
-    <div>
+    <div className={`min-h-0 ${top ? 'flex-[1.2]' : 'flex-1'} ${wide ? 'max-[720px]:col-span-2' : ''}`}>
       <div
-        className={`flex min-h-[77px] border-2 border-black bg-white transition-shadow ${
+        className={`flex min-h-[clamp(3.1rem,7vh,4.8rem)] border border-black bg-white transition-shadow ${
           editing ? "shadow-[4px_4px_0_0_#000] focus-within:bg-[#F4F0FF]" : ""
         }`}
       >
         <div
-          className={`flex w-[68px] shrink-0 items-center justify-center border-r-2 border-black sm:w-[76px] ${TONES[tone]} ${
-            top ? "h-[76px] self-start border-b-2" : ""
+          className={`flex w-12 shrink-0 items-center justify-center border-r border-black sm:w-[60px] ${TONES[tone]} ${
+            top ? "h-[clamp(3.1rem,7vh,4.8rem)] self-start border-b" : ""
           }`}
         >
-          <Icon name={icon} className="h-8 w-8" />
+          <Icon name={icon} className="h-6 w-6 sm:h-7 sm:w-7" />
         </div>
-        <div className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 sm:px-3 sm:py-2">
           <div className="min-w-0 flex-1">
             <label htmlFor={id} className="block text-[15px] leading-tight text-black/80">
               {label}
@@ -299,7 +298,7 @@ function FieldRow({ id, label, icon, tone, error, editing, top = false, trailing
 }
 
 const INPUT_CLS =
-  "block w-full bg-transparent text-lg font-semibold leading-snug text-black outline-none placeholder:font-normal placeholder:text-black/35 read-only:cursor-default sm:text-[22px]";
+  "block w-full bg-transparent text-sm font-semibold leading-tight text-black outline-none placeholder:font-normal placeholder:text-black/35 read-only:cursor-default sm:text-lg";
 
 function ProfileForm({ values, errors, isEditing, onChange }) {
   const dateRef = useRef(null);
@@ -331,9 +330,9 @@ function ProfileForm({ values, errors, isEditing, onChange }) {
   return (
     <section
       aria-label="Personal information"
-      className="flex flex-col gap-3 border-2 border-black bg-white p-4 shadow-[8px_8px_0_0_#000] sm:p-[34px]"
+      className="flex h-full min-h-0 flex-col gap-1.5 overflow-y-auto overscroll-contain border-2 border-black bg-white p-2 shadow-[8px_8px_0_0_#000] [scrollbar-color:#111_#eee] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-black [&::-webkit-scrollbar-track]:bg-[#eee] sm:gap-2 sm:p-3 max-[720px]:grid max-[720px]:grid-cols-2 max-[720px]:grid-rows-[repeat(4,minmax(min-content,1fr))_minmax(min-content,1.2fr)]"
     >
-      <FieldRow id="fullName" label="Full Name" icon="user" tone="purple" error={errors.fullName} editing={isEditing}>
+      <FieldRow id="fullName" label="Full Name" icon="user" tone="purple" error={errors.fullName} editing={isEditing} wide>
         <input
           {...common("fullName")}
           type="text"
@@ -347,7 +346,7 @@ function ProfileForm({ values, errors, isEditing, onChange }) {
         />
       </FieldRow>
 
-      <FieldRow id="email" label="Email" icon="mail" tone="yellow" error={errors.email} editing={isEditing}>
+      <FieldRow id="email" label="Email" icon="mail" tone="yellow" error={errors.email} editing={isEditing} wide>
         <input
           {...common("email")}
           type="email"
@@ -408,6 +407,7 @@ function ProfileForm({ values, errors, isEditing, onChange }) {
         tone="yellow"
         error={errors.dob}
         editing={isEditing}
+        wide
         trailing={
           <button
             type="button"
@@ -435,19 +435,19 @@ function ProfileForm({ values, errors, isEditing, onChange }) {
         />
       </FieldRow>
 
-      <FieldRow id="bio" label="Bio" icon="file" tone="green" error={errors.bio} editing={isEditing} top>
+      <FieldRow id="bio" label="Bio" icon="file" tone="green" error={errors.bio} editing={isEditing} top wide>
         <textarea
           {...common("bio")}
           ref={bioRef}
           name="bio"
-          rows={3}
+          rows={2}
           maxLength={BIO_MAX}
           value={values.bio}
           readOnly={!isEditing}
           tabIndex={isEditing ? 0 : -1}
           placeholder={isEditing ? "Tell us a little about yourself" : "Not provided"}
           onChange={(e) => onChange("bio", e.target.value)}
-          className={`${INPUT_CLS} resize-none overflow-hidden font-normal leading-7 sm:text-xl sm:leading-7`}
+          className={`${INPUT_CLS} resize-none overflow-hidden font-normal leading-5 sm:text-base sm:leading-6`}
         />
         <p className="mt-1 text-right text-xs text-black/60" aria-live="polite">
           {values.bio.length}/{BIO_MAX}
@@ -461,11 +461,11 @@ function ProfileForm({ values, errors, isEditing, onChange }) {
    7. ProfileActions  (Edit / Cancel / Save)
    -------------------------------------------------------------------------- */
 const BTN =
-  "inline-flex items-center justify-center gap-3 border-2 border-black px-7 py-3.5 text-lg font-extrabold text-black shadow-[5px_5px_0_0_#000] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[7px_7px_0_0_#000] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black disabled:pointer-events-none disabled:opacity-60 sm:px-9 sm:text-xl";
+  "inline-flex items-center justify-center gap-2 border-2 border-black px-4 py-2 text-base font-extrabold text-black shadow-[4px_4px_0_0_#000] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#000] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black disabled:pointer-events-none disabled:opacity-60 sm:px-6 sm:py-2.5 sm:text-lg";
 
 function ProfileActions({ isEditing, isSaving, onEdit, onCancel }) {
   return (
-    <div className="mt-8 flex flex-wrap justify-end gap-4 sm:mt-9">
+    <div className="flex shrink-0 flex-wrap justify-end gap-2 pt-1 sm:gap-3">
       {isEditing ? (
         <>
           <button key="cancel" type="button" onClick={onCancel} disabled={isSaving} className={`${BTN} bg-white`}>
@@ -649,11 +649,11 @@ export default function ProfilePage() {
 
   /* ---------- render ---------- */
   return (
-    <div className="relative isolate min-h-full overflow-hidden bg-[#F7F7F7] px-4 pb-8 font-sans text-black sm:px-8">
+    <div className="relative isolate -mt-3 flex h-[calc(100dvh-10.5rem)] min-h-0 flex-col overflow-hidden bg-[#F7F7F7] px-2 pb-2 font-sans text-black sm:px-4 max-[720px]:mt-0 max-[720px]:h-dvh">
       <Decorations />
 
-      <form onSubmit={handleSubmit} noValidate className="relative z-10">
-        <div className="grid items-stretch gap-8 lg:grid-cols-[5fr_8fr] lg:gap-10">
+      <form onSubmit={handleSubmit} noValidate className="relative z-10 flex min-h-0 flex-1 flex-col gap-2">
+        <div className="grid min-h-0 flex-1 grid-cols-1 items-stretch gap-4 overflow-hidden pr-2 pb-2 min-[721px]:grid-cols-[minmax(270px,5fr)_minmax(0,8fr)] sm:gap-5 lg:gap-6">
           <ProfileAvatarCard
             name={profile.fullName}
             email={profile.email}
@@ -665,7 +665,7 @@ export default function ProfilePage() {
           <ProfileForm values={values} errors={errors} isEditing={isEditing} onChange={handleChange} />
         </div>
 
-        <fieldset disabled={loggingOut}>
+        <fieldset disabled={loggingOut} className="shrink-0">
           <ProfileActions isEditing={isEditing} isSaving={isSaving} onEdit={startEdit} onCancel={cancelEdit} />
         </fieldset>
       </form>

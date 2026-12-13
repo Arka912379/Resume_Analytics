@@ -47,15 +47,15 @@ export default function Dashboard() {
   ]
 
   return (
-    <div className="relative isolate flex h-[calc(100dvh-10.5rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden bg-[#f7f7f7] pb-5 text-[#111] max-[720px]:h-[calc(100dvh-6rem)] max-[720px]:overflow-y-auto">
+    <div className="relative isolate flex h-[calc(100dvh-10.5rem)] min-h-0 w-full min-w-0 flex-col overflow-hidden bg-[#f7f7f7] pb-4 text-[#111] max-[720px]:h-[calc(100dvh-6rem)] max-[720px]:pb-2">
       <Decorations />
-      <div className="flex min-h-0 flex-1 flex-col gap-6 px-6 sm:px-7 lg:pr-10 max-[1100px]:gap-4 max-[720px]:min-h-max max-[720px]:px-4 max-[720px]:pb-6">
-        <div className="grid min-w-0 gap-6 xl:grid-cols-[1.16fr_1fr] 2xl:min-h-[clamp(250px,35vh,332px)] 2xl:gap-7 max-[720px]:gap-4">
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1.1fr)_auto_minmax(0,1fr)] gap-4 px-6 sm:px-7 lg:pr-10 max-[1100px]:grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] max-[1100px]:gap-3 max-[1100px]:px-4 max-[720px]:px-2">
+        <div className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] gap-4 max-[1100px]:gap-3 max-[450px]:grid-cols-1 max-[450px]:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
           <ATSScoreCard score={data.atsScore} menuItems={atsMenu} />
           <QuickActions />
         </div>
 
-        <div className="grid min-w-0 gap-6 md:grid-cols-2 2xl:grid-cols-3 2xl:gap-7 max-[1100px]:gap-4">
+        <div className="grid min-w-0 grid-cols-3 gap-4 max-[1100px]:gap-2">
           <StatCard
             label="Interviews Taken"
             icon={FileClock}
@@ -84,7 +84,7 @@ export default function Dashboard() {
           />
         </div>
 
-        <RecentActivity items={recentActivity(history)} className="flex-1" />
+        <RecentActivity items={recentActivity(history)} className="min-h-0" />
       </div>
     </div>
   )

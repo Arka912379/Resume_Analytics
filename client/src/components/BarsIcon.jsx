@@ -1,10 +1,16 @@
-export default function BarsIcon(props) {
+export default function BarsIcon({ className = 'h-6 w-6', ...props }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M4 20V10" />
-      <path d="M10 20V4" />
-      <path d="M16 20v-7" />
-      <path d="M22 20V8" />
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <rect x="3" y="13" width="4.5" height="8" rx="1" fill="#6B2BF0" stroke="#111" strokeWidth="1.25" />
+      <rect x="9.75" y="8" width="4.5" height="13" rx="1" fill="#936EFC" stroke="#111" strokeWidth="1.25" />
+      <rect x="16.5" y="3" width="4.5" height="18" rx="1" fill="#B290FF" stroke="#111" strokeWidth="1.25" />
     </svg>
   )
 }

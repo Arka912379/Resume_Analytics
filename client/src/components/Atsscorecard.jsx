@@ -57,7 +57,7 @@ export default function ATSScoreCard({
   return (
     <section
       aria-label={title}
-      className={`relative flex flex-col gap-6 border-2 border-[#111] bg-[#5fdc98] p-6 shadow-[8px_8px_0_#111] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-8 sm:py-7 ${className}`}
+      className={`relative flex min-h-0 min-w-0 flex-col justify-center gap-3 overflow-y-auto overscroll-contain border-2 border-[#111] bg-[#5fdc98] p-4 shadow-[6px_6px_0_#111] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-7 sm:py-5 max-[1100px]:flex-row max-[1100px]:gap-2 max-[1100px]:p-2 ${className}`}
     >
       {menuItems.length > 0 && (
         <div ref={menuRef} className="absolute right-4 top-3 z-20">
@@ -102,20 +102,20 @@ export default function ATSScoreCard({
 
       {/* left: title, big number, status pill */}
       <div className="min-w-0">
-        <h2 className="text-3xl font-black uppercase leading-none tracking-tight sm:text-[34px]">
+        <h2 className="text-[clamp(1.2rem,3.8vh,2.125rem)] font-black uppercase leading-none tracking-tight [@media(max-height:520px)]:text-base">
           {title}
         </h2>
-        <p className="mt-4 flex items-end font-black leading-none tracking-tight">
-          <span className="text-7xl sm:text-[88px]">{hasScore ? clamped : '--'}</span>
-          {hasScore && <span className="mb-2 text-4xl sm:mb-3 sm:text-[44px]">%</span>}
+        <p className="mt-4 flex items-end font-black leading-none tracking-tight [@media(max-height:520px)]:mt-1">
+          <span className="text-[clamp(2.75rem,10vh,5.5rem)] leading-[0.85] [@media(max-height:520px)]:text-3xl">{hasScore ? clamped : '--'}</span>
+          {hasScore && <span className="mb-1 text-[clamp(1.5rem,5vh,2.75rem)] [@media(max-height:520px)]:text-base">%</span>}
         </p>
-        <p className="mt-3 inline-block rounded-full bg-[#b290ff] px-8 py-2 text-2xl font-black uppercase leading-none sm:text-[30px]">
+        <p className="mt-2 inline-block w-fit rounded-full bg-[#b290ff] px-5 py-1.5 text-[clamp(0.9rem,3.2vh,1.875rem)] font-black uppercase leading-none [@media(max-height:520px)]:mt-1 [@media(max-height:520px)]:px-3 [@media(max-height:520px)]:py-1">
           {statusLabel}
         </p>
       </div>
 
       {/* right: circular progress */}
-      <div className="relative mx-auto h-44 w-44 shrink-0 sm:mx-0 sm:mr-4 sm:h-[220px] sm:w-[220px]">
+      <div className="relative mx-auto h-[clamp(5rem,24vh,13.75rem)] w-[clamp(5rem,24vh,13.75rem)] shrink-0 sm:mx-0 sm:mr-2 max-[1100px]:mr-0 max-[1100px]:h-[clamp(4rem,12vh,7rem)] max-[1100px]:w-[clamp(4rem,12vh,7rem)] [@media(max-height:520px)]:hidden">
         <svg
           viewBox="0 0 220 220"
           className="h-full w-full"
@@ -139,8 +139,8 @@ export default function ATSScoreCard({
           aria-hidden="true"
           className="absolute inset-0 flex items-center justify-center font-black leading-none tracking-tight"
         >
-          <span className="text-5xl sm:text-[56px]">{hasScore ? clamped : '--'}</span>
-          {hasScore && <span className="mt-2 text-2xl sm:text-[28px]">%</span>}
+          <span className="text-[clamp(1.5rem,6vh,3.5rem)]">{hasScore ? clamped : '--'}</span>
+          {hasScore && <span className="mt-1 text-[clamp(0.8rem,3vh,1.75rem)]">%</span>}
         </p>
       </div>
     </section>
