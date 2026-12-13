@@ -47,7 +47,7 @@ const parsePDF = asyncHandler(async (req, res, next) => {
     // console.log("Parsed text:", extractedText);
 
     const model = new ChatGoogle({
-        model: "gemini-2.5-flash",
+        model: "gemini-3.5-flash",
         temperature: 0,
         apiKey: process.env.GOOGLE_API_KEY,
     });

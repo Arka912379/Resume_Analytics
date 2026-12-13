@@ -122,7 +122,7 @@ function AccountBar({ notificationCount }) {
     >
       <GlassLensFilter />
 
-      <button
+      {/* <button
         type="button"
         aria-label={notificationCount > 0 ? `Notifications, ${notificationCount} unread` : 'Notifications'}
         className="relative grid h-10 w-10 shrink-0 place-items-center text-[#111] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black/30 max-[720px]:h-8 max-[720px]:w-8"
@@ -136,9 +136,9 @@ function AccountBar({ notificationCount }) {
             {notificationCount}
           </span>
         )}
-      </button>
+      </button> */}
 
-      <span aria-hidden="true" className="h-7 w-px shrink-0 bg-[#111] max-[720px]:hidden" />
+      {/* <span aria-hidden="true" className="h-7 w-px shrink-0 bg-[#111] max-[720px]:hidden" /> */}
 
       <Link
         to="/profile"

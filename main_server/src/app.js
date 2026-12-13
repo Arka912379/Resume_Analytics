@@ -35,8 +35,15 @@ app.use(errorHandler)
 app.get("/", (req, res) => {
     res.json({
         success: true,
-        message: "Welcome to AddaLove API"
+        message: "Welcome to RoleMitra API"
     })
 })
+app.get("/health", (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "Main server is running",
+        uptime: process.uptime()
+    });
+});
 
 export default app;
